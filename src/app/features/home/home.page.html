@@ -1,0 +1,255 @@
+<!-- ============================== HERO ============================== -->
+<section class="hero">
+  <div class="shell hero__grid">
+    <div>
+      <span class="eyebrow">Certified gas appliance care</span>
+      <h1>Gas stove troubles, fixed the same day.</h1>
+      <p class="lead">
+        Licensed technicians for gas leaks, ignition faults, low flames, deep cleaning and new
+        installations — for homes, restaurants and offices. Book online, approve the price on site,
+        and get a 90-day workmanship warranty.
+      </p>
+
+      <div class="row row--wrap" style="margin-top: 26px; gap: 12px">
+        <a class="btn btn--primary btn--lg" routerLink="/book">Book a service →</a>
+        <a class="btn btn--outline btn--lg" routerLink="/dashboard">Open operations dashboard</a>
+      </div>
+
+      <div class="hero__badges">
+        <span class="badge badge--available badge--dot">Same-day emergency dispatch</span>
+        <span class="badge">Fixed, upfront quotes</span>
+        <span class="badge">Background-checked staff</span>
+      </div>
+
+      <div class="hero__stats">
+        <div class="hero__stat">
+          <b>12,400+</b>
+          <span>Jobs completed</span>
+        </div>
+        <div class="hero__stat">
+          <b>4.8/5</b>
+          <span>Average customer rating</span>
+        </div>
+        <div class="hero__stat">
+          <b>90 min</b>
+          <span>Typical arrival on urgent calls</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero__media">
+      <img [src]="heroImage" alt="FlameFix Pro technician servicing a stainless steel gas stove" />
+      <div class="hero__float">
+        <span class="avatar" style="background: #ff6a00">RK</span>
+        <span>
+          <strong>Ravi Kumar</strong>
+          <span>En route · Indiranagar · ETA 14 min</span>
+        </span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== OFFERINGS ============================== -->
+<section class="section" id="services">
+  <div class="shell">
+    <div class="section-head">
+      <span class="eyebrow">What we do</span>
+      <h2>Every gas appliance problem, one service desk</h2>
+      <p>
+        From a single burner that will not light to a full commercial kitchen range, each job is
+        logged, assigned and tracked to completion.
+      </p>
+    </div>
+
+    <div class="grid grid--3">
+      @for (offering of offerings; track offering.title) {
+        <article class="service-card">
+          <span class="service-card__icon" aria-hidden="true">{{ offering.icon }}</span>
+          <h3>{{ offering.title }}</h3>
+          <p>{{ offering.copy }}</p>
+          <span class="service-card__price">{{ offering.price }}</span>
+        </article>
+      }
+    </div>
+  </div>
+</section>
+
+<!-- ============================== STOVE TYPES ============================== -->
+<section class="section section--tight" style="background: var(--white); border-block: 1px solid var(--ink-200)">
+  <div class="shell split">
+    <div>
+      <span class="eyebrow">Appliances we service</span>
+      <h2>Hobs, ranges and hybrids of every make</h2>
+      <p class="lead">
+        Our technicians carry spares for the brands people actually own, and we service both
+        piped-gas and cylinder-fed installations.
+      </p>
+      <div class="tags" style="margin-top: 8px; gap: 9px">
+        <span class="tag">Prestige</span>
+        <span class="tag">Faber</span>
+        <span class="tag">Bosch</span>
+        <span class="tag">Sunflame</span>
+        <span class="tag">Elica</span>
+        <span class="tag">Butterfly</span>
+        <span class="tag">Glen</span>
+        <span class="tag">Whirlpool</span>
+      </div>
+
+      <div class="grid grid--2" style="margin-top: 26px">
+        <div class="tip-card">
+          <span class="tip-card__icon" aria-hidden="true">🍲</span>
+          <div>
+            <h4>2, 3 &amp; 4-burner LPG stoves</h4>
+            <p>Burner, jet, knob and ignition work on cylinder-fed stoves.</p>
+          </div>
+        </div>
+        <div class="tip-card">
+          <span class="tip-card__icon" aria-hidden="true">🔥</span>
+          <div>
+            <h4>Built-in hobs</h4>
+            <p>Countertop hobs, glass tops and auto-ignition modules.</p>
+          </div>
+        </div>
+        <div class="tip-card">
+          <span class="tip-card__icon" aria-hidden="true">🍽️</span>
+          <div>
+            <h4>Commercial ranges</h4>
+            <p>Restaurant and canteen ranges, out-of-hours servicing.</p>
+          </div>
+        </div>
+        <div class="tip-card">
+          <span class="tip-card__icon" aria-hidden="true">⚙️</span>
+          <div>
+            <h4>Induction + gas hybrids</h4>
+            <p>Dual-fuel cooktops and electrical safety checks.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <img
+        [src]="burnerImage"
+        alt="Technician cleaning the brass burner of a gas stove"
+        style="border-radius: var(--r-xl); box-shadow: var(--shadow-lg); height: 100%; min-height: 340px; object-fit: cover"
+      />
+    </div>
+  </div>
+</section>
+
+<!-- ============================== PROCESS ============================== -->
+<section class="section">
+  <div class="shell">
+    <div class="section-head">
+      <span class="eyebrow">How it works</span>
+      <h2>Four steps from booking to a working stove</h2>
+      <p>The same workflow runs behind the scenes in our operations dashboard, so nothing slips.</p>
+    </div>
+
+    <div class="grid grid--4">
+      @for (step of steps; track step.num) {
+        <div class="step">
+          <div class="step__num">{{ step.num }}</div>
+          <h3>{{ step.title }}</h3>
+          <p>{{ step.copy }}</p>
+        </div>
+      }
+    </div>
+  </div>
+</section>
+
+<!-- ============================== SAFETY TIPS ============================== -->
+<section class="section section--tight" style="background: var(--white); border-block: 1px solid var(--ink-200)">
+  <div class="shell">
+    <div class="section-head">
+      <span class="eyebrow">Safety first</span>
+      <h2>Three things worth doing this month</h2>
+    </div>
+    <div class="grid grid--3">
+      @for (tip of tips; track tip.title) {
+        <div class="tip-card" style="padding: 22px">
+          <span class="tip-card__icon" aria-hidden="true">{{ tip.icon }}</span>
+          <div>
+            <h4>{{ tip.title }}</h4>
+            <p>{{ tip.copy }}</p>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+</section>
+
+<!-- ============================== TEAM ============================== -->
+<section class="section">
+  <div class="shell split">
+    <div>
+      <span class="eyebrow">Our crew</span>
+      <h2>A small team that shows up on time</h2>
+      <p class="lead">
+        Five full-time technicians cover the city in zones, so the closest available person is
+        always the one assigned. Each of them carries a leak detector, a jet-cleaning kit and the
+        common spares for your make of stove.
+      </p>
+      <div class="row row--wrap" style="margin-top: 22px; gap: 10px">
+        <a class="btn btn--dark" routerLink="/technicians">See the technician roster</a>
+        <a class="btn btn--outline" routerLink="/book">Book a technician</a>
+      </div>
+    </div>
+    <div>
+      <img
+        [src]="teamImage"
+        alt="FlameFix Pro technician team in front of a service van"
+        style="border-radius: var(--r-xl); box-shadow: var(--shadow-lg)"
+      />
+    </div>
+  </div>
+</section>
+
+<!-- ============================== FAQ ============================== -->
+<section class="section section--tight">
+  <div class="shell" style="max-width: 840px">
+    <div class="section-head">
+      <span class="eyebrow">Questions</span>
+      <h2>Frequently asked</h2>
+    </div>
+
+    <div class="stack stack--sm">
+      @for (faq of faqs; track faq.q; let i = $index) {
+        <div class="card card--flat" style="padding: 0; overflow: hidden">
+          <button
+            type="button"
+            class="faq__q"
+            [attr.aria-expanded]="openFaq() === i"
+            (click)="toggleFaq(i)"
+          >
+            <span>{{ faq.q }}</span>
+            <span class="faq__sign" aria-hidden="true">{{ openFaq() === i ? '−' : '+' }}</span>
+          </button>
+          @if (openFaq() === i) {
+            <div class="faq__a">{{ faq.a }}</div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+</section>
+
+<!-- ============================== CTA ============================== -->
+<section class="section section--tight" style="padding-bottom: 76px">
+  <div class="shell">
+    <div class="cta-band">
+      <div>
+        <h2>Smell gas? Do not wait.</h2>
+        <p>
+          Shut the cylinder valve, open the windows and book an emergency visit. Urgent tickets are
+          dispatched the same day.
+        </p>
+      </div>
+      <div class="row row--wrap" style="gap: 12px">
+        <a class="btn btn--primary btn--lg" routerLink="/book">Book an emergency visit</a>
+        <a class="btn btn--light btn--lg" href="tel:18004207788">📞 9505295095</a>
+      </div>
+    </div>
+  </div>
+</section>

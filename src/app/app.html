@@ -1,0 +1,126 @@
+<header class="app-header">
+  <div class="shell app-header__inner">
+    <a class="brand" routerLink="/" aria-label="FlameFix Pro home">
+      <span class="brand__mark" aria-hidden="true">🔥</span>
+      <span>
+        FlameFix Pro
+        <span class="brand__sub">Gas stove service &amp; repair</span>
+      </span>
+    </a>
+
+    <button
+      class="icon-btn nav-toggle"
+      type="button"
+      (click)="toggleMenu()"
+      [attr.aria-expanded]="menuOpen()"
+      aria-controls="primary-nav"
+      aria-label="Toggle navigation menu"
+    >
+      @if (menuOpen()) {
+        <span aria-hidden="true">✕</span>
+      } @else {
+        <span aria-hidden="true">☰</span>
+      }
+    </button>
+
+    <nav class="nav" id="primary-nav" [class.is-open]="menuOpen()" aria-label="Primary">
+      @for (item of navItems; track item.path) {
+        <a
+          class="nav__link"
+          [routerLink]="item.path"
+          routerLinkActive="is-active"
+          [routerLinkActiveOptions]="{ exact: !!item.exact }"
+        >
+          {{ item.label }}
+          @if (item.badge && openCount() > 0) {
+            <span class="nav__badge">{{ openCount() }}</span>
+          }
+        </a>
+      }
+      <a class="btn btn--primary header-cta" routerLink="/book">Book a Service</a>
+      @if (auth.isAdmin()) {
+        <button class="btn btn--outline" type="button" (click)="signOut()">Sign out</button>
+      }
+    </nav>
+  </div>
+</header>
+
+<main>
+  <router-outlet></router-outlet>
+</main>
+
+<footer class="app-footer">
+  <div class="shell">
+    <div class="footer-grid">
+      <div>
+        <a class="brand" routerLink="/">
+          <span class="brand__mark" aria-hidden="true">🔥</span>
+          <span>FlameFix Pro</span>
+        </a>
+        <p class="small" style="margin-top: 14px; max-width: 34ch">
+          Certified gas appliance technicians for homes, restaurants and offices. Safety-first
+          servicing since 2014.
+        </p>
+        <div class="tags" style="margin-top: 14px">
+          <span class="tag">Licensed</span>
+          <span class="tag">Insured</span>
+          <span class="tag">90-day warranty</span>
+        </div>
+      </div>
+
+      <div>
+        <h4>Services</h4>
+        <ul class="footer-list">
+          <li><a routerLink="/book">Gas leak safety check</a></li>
+          <li><a routerLink="/book">Burner &amp; ignition repair</a></li>
+          <li><a routerLink="/book">Deep cleaning</a></li>
+          <li><a routerLink="/book">Installation &amp; fitting</a></li>
+          <li><a routerLink="/book">Commercial ranges</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h4>Operations</h4>
+        <ul class="footer-list">
+          <li><a routerLink="/">Business home</a></li>
+          <li><a routerLink="/dashboard">Dashboard</a></li>
+          <li><a routerLink="/requests">Service requests</a></li>
+          <li><a routerLink="/technicians">Technician roster</a></li>
+          <li><a routerLink="/book">New booking</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h4>Contact</h4>
+        <ul class="footer-list">
+          <li>📞 1800 420 7788 (toll free)</li>
+          <li>✉️ support&#64;flamefixpro.in</li>
+          <li>🕒 Mon–Sun, 7 AM – 9 PM</li>
+          <li>📍 Serving Bengaluru &amp; suburbs</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <span>© {{ year }} FlameFix Pro. All rights reserved.</span>
+      <span>Emergency gas leak? Call us immediately and shut the cylinder valve.</span>
+    </div>
+  </div>
+</footer>
+
+<div class="toast-stack" aria-live="polite" aria-atomic="true">
+  @for (toast of toasts.toasts(); track toast.id) {
+    <div class="toast" [class]="'toast toast--' + toast.kind" role="status">
+      <div>
+        <div class="toast__title">{{ toast.title }}</div>
+        @if (toast.message) {
+          <div class="toast__msg">{{ toast.message }}</div>
+        }
+      </div>
+      <div class="spacer"></div>
+      <button class="toast__close" type="button" (click)="toasts.dismiss(toast.id)" aria-label="Dismiss">
+        ✕
+      </button>
+    </div>
+  }
+</div>

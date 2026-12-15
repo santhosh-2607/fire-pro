@@ -1,0 +1,294 @@
+@if (request(); as req) {
+  <section class="page">
+    <div class="shell">
+      <a class="link-arrow" routerLink="/requests" style="display: inline-flex; margin-bottom: 16px">
+        All requests
+      </a>
+
+      <!-- ------------------------------ header ------------------------------ -->
+      <div class="card card--pad-lg" style="margin-bottom: 20px">
+        <div class="row row--between row--wrap" style="gap: 18px; align-items: flex-start">
+          <div>
+            <div class="row row--wrap" style="gap: 10px; margin-bottom: 8px">
+              <span class="badge" [class]="'badge badge--' + req.status + ' badge--dot'">
+                {{ statusLabels[req.status] }}
+              </span>
+              <span class="badge" [class]="'badge badge--' + req.priority">
+                {{ priorityLabels[req.priority] }} priority
+              </span>
+              @if (!req.technicianId) {
+                <span class="badge badge--cancelled">Unassigned</span>
+              }
+            </div>
+            <h1 style="margin-bottom: 4px">{{ req.customerName }}</h1>
+            <p class="muted" style="margin: 0">
+              <span class="mono strong">{{ req.reference }}</span>
+              · raised {{ req.createdAt | friendlyDate }}
+            </p>
+            <p class="small muted" style="margin: 8px 0 0">
+              {{ statusDescriptions[req.status] }}
+            </p>
+          </div>
+
+          <div class="row row--wrap" style="gap: 10px">
+            <button class="btn btn--outline" type="button" (click)="callCustomer(req.phone)">
+              📞 Call customer
+            </button>
+            @if (nextStatusLabel()) {
+              <button class="btn btn--primary" type="button" (click)="advance()">
+                Mark as {{ nextStatusLabel() }}
+              </button>
+            }
+            @if (req.status !== 'completed' && req.status !== 'cancelled') {
+              <button class="btn btn--ghost" type="button" (click)="cancel()">Cancel request</button>
+            }
+            <button class="btn btn--ghost" type="button" (click)="deleteRequest()">Delete</button>
+          </div>
+        </div>
+
+        <!-- progress tracker -->
+        @if (req.status !== 'cancelled') {
+          <hr class="divider" />
+          <ol class="tracker">
+            @for (step of statusSteps; track step.key; let i = $index) {
+              <li
+                class="tracker__step"
+                [class.is-done]="isStepDone(i)"
+                [class.is-current]="isStepCurrent(i)"
+              >
+                {{ step.label }}
+              </li>
+            }
+          </ol>
+        } @else {
+          <div class="alert alert--danger" style="margin-top: 20px">
+            <span class="alert__icon" aria-hidden="true">🚫</span>
+            <span>This request was cancelled and is closed. No technician will be dispatched.</span>
+          </div>
+        }
+      </div>
+
+      <div class="split">
+        <!-- ------------------------------ left column ------------------------------ -->
+        <div class="stack">
+          <div class="card">
+            <div class="card__head">
+              <div>
+                <h3 class="card__title">Booking details</h3>
+                <p class="card__sub">What the customer told us at booking time</p>
+              </div>
+              <span class="stat__icon" aria-hidden="true">📋</span>
+            </div>
+            <dl class="kv">
+              <dt>Phone</dt>
+              <dd>{{ req.phone }}</dd>
+              <dt>Email</dt>
+              <dd>{{ req.email }}</dd>
+              <dt>Address</dt>
+              <dd>{{ req.address }}, {{ req.area }} — {{ req.pincode }}</dd>
+              <dt>Stove</dt>
+              <dd>{{ stoveLabels[req.stoveType] }} · {{ req.stoveBrand }}</dd>
+              <dt>Reported issue</dt>
+              <dd>{{ issueLabels[req.issueCategory] }}</dd>
+              <dt>Preferred visit</dt>
+              <dd>{{ slotLabels[req.preferredSlot] }}</dd>
+              <dt>Indicative quote</dt>
+              <dd>{{ formatInr(req.quotedAmount) }}</dd>
+              <dt>Final amount</dt>
+              <dd>
+                @if (req.finalAmount !== null) {
+                  {{ formatInr(req.finalAmount) }}
+                } @else {
+                  <span class="muted">To be confirmed on site</span>
+                }
+              </dd>
+            </dl>
+
+            <hr class="divider" />
+            <h4 style="margin-bottom: 6px">Customer's description</h4>
+            <p style="margin: 0; color: var(--ink-600)">{{ req.issueDescription }}</p>
+          </div>
+
+          <div class="card">
+            <div class="card__head">
+              <div>
+                <h3 class="card__title">Activity log</h3>
+                <p class="card__sub">Every status change and internal note, newest last</p>
+              </div>
+              <span class="stat__icon" aria-hidden="true">🕘</span>
+            </div>
+
+            <ol class="timeline">
+              @for (event of req.history; track $index) {
+                <li>
+                  <div class="timeline__title">
+                    {{ statusLabels[event.status] }}
+                    @if (event.note) {
+                      <span class="muted" style="font-weight: 500">· {{ event.note }}</span>
+                    }
+                  </div>
+                  <div class="timeline__meta">
+                    {{ event.by }} · {{ event.at | friendlyDate }}
+                  </div>
+                </li>
+              }
+            </ol>
+
+            @if (req.notes) {
+              <div class="alert alert--info" style="margin-top: 16px">
+                <span class="alert__icon" aria-hidden="true">📝</span>
+                <span><strong>Latest note:</strong> {{ req.notes }}</span>
+              </div>
+            }
+
+            <hr class="divider" />
+            <label class="field__label" for="newNote">Add an internal note</label>
+            <textarea
+              id="newNote"
+              class="textarea"
+              #noteBox
+              placeholder="e.g. Customer confirmed the gate code is 4412."
+            ></textarea>
+            <div style="margin-top: 10px">
+              <button class="btn btn--dark btn--sm" type="button" (click)="addNote(noteBox.value); noteBox.value = ''">
+                Save note
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ------------------------------ right column ------------------------------ -->
+        <div class="stack">
+          <div class="card">
+            <div class="card__head">
+              <div>
+                <h3 class="card__title">Assigned technician</h3>
+                <p class="card__sub">Pick who attends this job</p>
+              </div>
+              <span class="stat__icon" aria-hidden="true">🧑‍🔧</span>
+            </div>
+
+            @if (technician(); as tech) {
+              <div class="row" style="gap: 12px; margin-bottom: 16px">
+                <span class="avatar avatar--lg" [style.background]="tech.tint">{{ tech.initials }}</span>
+                <div>
+                  <div class="strong" style="font-size: 1.05rem">{{ tech.name }}</div>
+                  <div class="small muted">{{ tech.phone }}</div>
+                  <div class="row" style="gap: 12px; margin-top: 4px">
+                    <span class="rating">{{ tech.rating }}</span>
+                    <span class="tiny muted">{{ tech.jobsCompleted }} jobs completed</span>
+                  </div>
+                </div>
+              </div>
+              <div class="tags" style="margin-bottom: 16px">
+                @for (skill of tech.skills; track skill) {
+                  <span class="tag">{{ skill }}</span>
+                }
+              </div>
+            } @else {
+              <div class="alert alert--warn" style="margin-bottom: 16px">
+                <span class="alert__icon" aria-hidden="true">⏳</span>
+                <span>No technician assigned yet. Pick one below to schedule the visit.</span>
+              </div>
+            }
+
+            <label class="field__label" for="assignee">Technician</label>
+            <select
+              id="assignee"
+              class="select"
+              [value]="req.technicianId ?? ''"
+              (change)="assign($any($event.target).value)"
+            >
+              <option value="">— Unassigned —</option>
+              @for (option of technicians.withWorkload(); track option.id) {
+                <option [value]="option.id">
+                  {{ option.name }} · {{ option.openJobs }} open · {{ option.status }}
+                </option>
+              }
+            </select>
+          </div>
+
+          <div class="card">
+            <div class="card__head">
+              <div>
+                <h3 class="card__title">Schedule &amp; billing</h3>
+                <p class="card__sub">Confirm the slot and close the job</p>
+              </div>
+              <span class="stat__icon" aria-hidden="true">💳</span>
+            </div>
+
+            <dl class="kv">
+              <dt>Requested date</dt>
+              <dd>{{ req.preferredDate }}</dd>
+              <dt>Confirmed slot</dt>
+              <dd>
+                @if (req.scheduledFor) {
+                  {{ req.scheduledFor | friendlyDate }}
+                } @else {
+                  <span class="muted">Not confirmed yet</span>
+                }
+              </dd>
+              <dt>Completed at</dt>
+              <dd>
+                @if (req.completedAt) {
+                  {{ req.completedAt | friendlyDate }}
+                } @else {
+                  <span class="muted">—</span>
+                }
+              </dd>
+            </dl>
+
+            <hr class="divider" />
+            <label class="field__label" for="finalAmount">Final amount billed (₹)</label>
+            <div class="row" style="gap: 10px">
+              <input
+                id="finalAmount"
+                class="input"
+                type="number"
+                min="0"
+                step="50"
+                #amountBox
+                [value]="req.finalAmount ?? req.quotedAmount"
+              />
+              <button class="btn btn--outline" type="button" (click)="saveFinalAmount(amountBox.value)">
+                Save
+              </button>
+            </div>
+            <p class="tiny muted" style="margin: 10px 0 0">
+              Completing a request bills the saved amount automatically.
+            </p>
+          </div>
+
+          <div class="card card--brand">
+            <h3 class="card__title">Team quick reference</h3>
+            <div class="stack stack--sm" style="margin-top: 12px">
+              @for (option of technicians.withWorkload(); track option.id) {
+                <div class="row" style="gap: 10px">
+                  <span class="avatar avatar--sm" [style.background]="option.tint">
+                    {{ option.initials }}
+                  </span>
+                  <span class="small strong">{{ option.name }}</span>
+                  <span class="spacer"></span>
+                  <span class="badge" [class]="'badge badge--' + option.status">
+                    {{ option.openJobs }} open
+                  </span>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+} @else {
+  <section class="page">
+    <div class="shell" style="max-width: 620px">
+      <div class="card empty">
+        <span class="empty__emoji" aria-hidden="true">🧐</span>
+        <h3>Request not found</h3>
+        <p>That ticket may have been deleted, or the link is out of date.</p>
+        <a class="btn btn--primary" routerLink="/requests">Back to all requests</a>
+      </div>
+    </div>
+  </section>
+}

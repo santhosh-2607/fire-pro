@@ -1,0 +1,219 @@
+<section class="page">
+  <div class="shell">
+    <!-- ------------------------------ header ------------------------------ -->
+    <div class="row row--between row--wrap" style="margin-bottom: 22px; gap: 16px">
+      <div>
+        <span class="eyebrow">Operations</span>
+        <h1 style="margin-bottom: 4px">Service requests</h1>
+        <p class="lead" style="margin: 0">
+          Every booking in one queue. Filter by status, search by customer and open a ticket to
+          assign a technician and move it forward.
+        </p>
+      </div>
+      <div class="row row--wrap" style="gap: 10px">
+        <button class="btn btn--ghost" type="button" (click)="resetDemoData()">
+          ↺ Reset demo data
+        </button>
+        <a class="btn btn--primary" routerLink="/book">+ New booking</a>
+      </div>
+    </div>
+
+    <!-- ------------------------------ stats ------------------------------ -->
+    <div class="grid grid--4" style="margin-bottom: 24px">
+      <div class="stat">
+        <span class="stat__label">Total requests</span>
+        <span class="stat__value">{{ stats().total }}</span>
+        <span class="stat__meta">{{ stats().todayCount }} booked today</span>
+      </div>
+      <div class="stat">
+        <span class="stat__label">Pending</span>
+        <span class="stat__value" style="color: var(--amber-500)">{{ stats().pending }}</span>
+        <span class="stat__meta">{{ stats().unassigned }} still unassigned</span>
+      </div>
+      <div class="stat">
+        <span class="stat__label">In progress</span>
+        <span class="stat__value" style="color: var(--violet-500)">{{ stats().inProgress }}</span>
+        <span class="stat__meta">{{ stats().scheduled }} scheduled ahead</span>
+      </div>
+      <div class="stat">
+        <span class="stat__label">Completed</span>
+        <span class="stat__value" style="color: var(--green-500)">{{ stats().completed }}</span>
+        <span class="stat__meta">{{ stats().completionRate }}% completion rate</span>
+      </div>
+    </div>
+
+    <!-- ------------------------------ filters ------------------------------ -->
+    <div class="card card--flat" style="margin-bottom: 18px; padding: 16px">
+      <div class="filters" style="margin-bottom: 14px">
+        @for (filter of filters; track filter.key) {
+          <button
+            class="chip"
+            type="button"
+            [class.is-active]="statusFilter() === filter.key"
+            (click)="setFilter(filter.key)"
+          >
+            {{ filter.label }}
+            <span class="chip__count">{{ countFor(filter.key) }}</span>
+          </button>
+        }
+      </div>
+
+      <div class="filters">
+        <label class="search">
+          <span class="tiny muted" style="display: block; margin-bottom: 4px">Search</span>
+          <input
+            class="input"
+            type="search"
+            placeholder="Ticket, customer, phone, area…"
+            [ngModel]="search()"
+            (ngModelChange)="onSearch($event)"
+          />
+        </label>
+
+        <label style="flex: 0 0 220px">
+          <span class="tiny muted" style="display: block; margin-bottom: 4px">Sort by</span>
+          <select class="select" [ngModel]="sortBy()" (ngModelChange)="onSort($event)">
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+            <option value="priority">Highest priority</option>
+            <option value="appointment">Appointment date</option>
+          </select>
+        </label>
+
+        <button
+          class="btn btn--ghost"
+          type="button"
+          style="margin-top: 20px"
+          (click)="clearFilters()"
+        >
+          Clear
+        </button>
+      </div>
+    </div>
+
+    <!-- ------------------------------ table ------------------------------ -->
+    @if (hasRows()) {
+      <div class="table-wrap only-wide">
+        <table class="data">
+          <thead>
+            <tr>
+              <th>Ticket</th>
+              <th>Customer</th>
+              <th>Appliance</th>
+              <th>Issue</th>
+              <th>Appointment</th>
+              <th>Status</th>
+              <th>Technician</th>
+              <th>Quote</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track row.id) {
+              <tr class="is-clickable" [routerLink]="['/requests', row.id]">
+                <td>
+                  <span class="mono strong">{{ row.reference }}</span>
+                  @if (row.priority === 'urgent') {
+                    <span class="badge badge--urgent" style="margin-left: 6px">Urgent</span>
+                  } @else if (row.priority === 'high') {
+                    <span class="badge badge--high" style="margin-left: 6px">High</span>
+                  }
+                </td>
+                <td>
+                  <div class="strong">{{ row.customerName }}</div>
+                  <div class="tiny muted">{{ row.area }} · {{ row.pincode }}</div>
+                </td>
+                <td>
+                  <div>{{ stoveLabels[row.stoveType] }}</div>
+                  <div class="tiny muted">{{ row.stoveBrand }}</div>
+                </td>
+                <td>
+                  <span class="truncate" style="display: inline-block; max-width: 220px">
+                    {{ issueLabels[row.issueCategory] }}
+                  </span>
+                </td>
+                <td>
+                  <div>{{ prettyDate(row.preferredDate) }}</div>
+                  <div class="tiny muted">{{ slotShort[row.preferredSlot] }}</div>
+                  @if (isOverdue(row)) {
+                    <span class="badge badge--urgent tiny-tag">Overdue</span>
+                  }
+                </td>
+                <td>
+                  <span class="badge" [class]="'badge badge--' + row.status + ' badge--dot'">
+                    {{ statusLabels[row.status] }}
+                  </span>
+                </td>
+                <td>
+                  @if (row.technicianId) {
+                    <div class="row" style="gap: 8px">
+                      <span
+                        class="avatar avatar--sm"
+                        [style.background]="technicianTint(row.technicianId)"
+                      >
+                        {{ technicianInitials(row.technicianId) }}
+                      </span>
+                      <span class="small">{{ technicianName(row.technicianId) }}</span>
+                    </div>
+                  } @else {
+                    <span class="badge badge--cancelled">Unassigned</span>
+                  }
+                </td>
+                <td class="nowrap">{{ formatInr(row.finalAmount ?? row.quotedAmount) }}</td>
+                <td class="tiny muted" style="text-align: right">→</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- card list for narrow screens -->
+      <div class="stack only-narrow">
+        @for (row of rows(); track row.id) {
+          <a class="request-card" [routerLink]="['/requests', row.id]">
+            <div class="row row--between" style="align-items: flex-start">
+              <span class="mono strong">{{ row.reference }}</span>
+              <span class="badge" [class]="'badge badge--' + row.status + ' badge--dot'">
+                {{ statusLabels[row.status] }}
+              </span>
+            </div>
+            <div class="strong" style="font-size: 1.02rem">{{ row.customerName }}</div>
+            <div class="small muted">{{ issueLabels[row.issueCategory] }}</div>
+            <div class="row row--wrap tiny muted" style="gap: 10px; margin-top: 4px">
+              <span>📅 {{ prettyDate(row.preferredDate) }} · {{ slotShort[row.preferredSlot] }}</span>
+              <span>📍 {{ row.area }}</span>
+              <span>🧾 {{ formatInr(row.finalAmount ?? row.quotedAmount) }}</span>
+            </div>
+            <div class="row" style="gap: 8px; margin-top: 6px">
+              @if (row.technicianId) {
+                <span class="avatar avatar--sm" [style.background]="technicianTint(row.technicianId)">
+                  {{ technicianInitials(row.technicianId) }}
+                </span>
+                <span class="small">{{ technicianName(row.technicianId) }}</span>
+              } @else {
+                <span class="badge badge--cancelled">Unassigned</span>
+              }
+              @if (row.priority === 'urgent') {
+                <span class="badge badge--urgent">Urgent</span>
+              }
+            </div>
+          </a>
+        }
+      </div>
+    } @else {
+      <div class="card empty">
+        <span class="empty__emoji" aria-hidden="true">🔍</span>
+        <h3>No requests match these filters</h3>
+        <p>Try clearing the search box or choosing a different status.</p>
+        <button class="btn btn--outline" type="button" (click)="clearFilters()">
+          Clear all filters
+        </button>
+      </div>
+    }
+
+    <p class="tiny muted" style="margin-top: 18px">
+      Showing {{ rows().length }} of {{ stats().total }} requests · data is stored in your browser
+      only.
+    </p>
+  </div>
+</section>

@@ -1,0 +1,21 @@
+import { inject } from '@angular/core';
+import { CanActivateFn, Router } from '@angular/router';
+
+import { SupabaseAuthService } from './supabase-auth.service';
+
+export const dashboardAuthGuard: CanActivateFn = async () => {
+  const auth = inject(SupabaseAuthService);
+  const router = inject(Router);
+  const result = await auth.checkAccess();
+
+  if (result === 'allowed') return true;
+  if (result === 'forbidden') {
+    auth.authError.set('This account is not authorized to access the dashboard.');
+  } else if (result === 'unconfigured') {
+    auth.authError.set('Supabase is not configured. Add the project publishable key first.');
+  }
+
+  return router.createUrlTree(['/admin-login'], {
+    queryParams: result === 'error' ? { verificationFailed: 'true' } : undefined,
+  });
+};

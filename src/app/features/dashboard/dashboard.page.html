@@ -1,0 +1,254 @@
+<section class="page">
+  <div class="shell">
+    <!-- ------------------------------ header ------------------------------ -->
+    <div class="row row--between row--wrap" style="margin-bottom: 22px; gap: 16px">
+      <div>
+        <span class="eyebrow">Operations overview</span>
+        <h1 style="margin-bottom: 4px">Dashboard</h1>
+        <p class="lead" style="margin: 0">
+          Live numbers straight from the request board — how much work is in, how much is done and
+          what needs attention today.
+        </p>
+      </div>
+      <div class="row row--wrap" style="gap: 10px">
+        <a class="btn btn--outline" routerLink="/technicians">Team workload</a>
+        <a class="btn btn--primary" routerLink="/book">+ New booking</a>
+      </div>
+    </div>
+
+    <!-- ------------------------------ KPI cards ------------------------------ -->
+    <div class="grid grid--4" style="margin-bottom: 18px">
+      <div class="stat stat--accent">
+        <span class="stat__label">Total requests</span>
+        <span class="stat__value">{{ stats().total }}</span>
+        <span class="stat__meta">{{ stats().todayCount }} booked today</span>
+      </div>
+      <div class="stat">
+        <span class="stat__label">Pending</span>
+        <span class="stat__value" style="color: var(--amber-500)">{{ stats().pending }}</span>
+        <span class="stat__meta">{{ stats().unassigned }} waiting for a technician</span>
+      </div>
+      <div class="stat">
+        <span class="stat__label">Completed</span>
+        <span class="stat__value" style="color: var(--green-500)">{{ stats().completed }}</span>
+        <span class="stat__meta">{{ stats().completionRate }}% of all requests</span>
+      </div>
+      <div class="stat">
+        <span class="stat__label">Active pipeline</span>
+        <span class="stat__value" style="color: var(--violet-500)">{{ stats().active }}</span>
+        <span class="stat__meta">
+          {{ stats().scheduled }} scheduled · {{ stats().inProgress }} in progress
+        </span>
+      </div>
+    </div>
+
+    <div class="grid grid--4" style="margin-bottom: 24px">
+      <div class="stat">
+        <span class="stat__label">Urgent open</span>
+        <span class="stat__value" style="color: var(--red-500)">{{ stats().urgent }}</span>
+        <span class="stat__meta">Safety-critical jobs in the queue</span>
+      </div>
+      <div class="stat">
+        <span class="stat__label">Billed revenue</span>
+        <span class="stat__value" style="font-size: 1.5rem">{{ formatInr(stats().billedRevenue) }}</span>
+        <span class="stat__meta">From {{ stats().completed }} completed jobs</span>
+      </div>
+      <div class="stat">
+        <span class="stat__label">Open pipeline value</span>
+        <span class="stat__value" style="font-size: 1.5rem">
+          {{ formatInr(stats().pipelineValue) }}
+        </span>
+        <span class="stat__meta">Quoted work not yet completed</span>
+      </div>
+      <div class="stat">
+        <span class="stat__label">Avg. resolution time</span>
+        <span class="stat__value" style="font-size: 1.5rem">{{ stats().avgResolutionDays }}d</span>
+        <span class="stat__meta">Booking to sign-off</span>
+      </div>
+    </div>
+
+    <div class="split" style="margin-bottom: 24px">
+      <!-- ------------------------------ trend ------------------------------ -->
+      <div class="card">
+        <div class="card__head">
+          <div>
+            <h3 class="card__title">Last 7 days</h3>
+            <p class="card__sub">
+              {{ trendTotal() }} bookings received · {{ completedThisWeek() }} jobs completed
+            </p>
+          </div>
+          <span class="stat__icon" aria-hidden="true">📈</span>
+        </div>
+
+        <div class="trend">
+          @for (day of stats().trend; track day.date) {
+            <div class="trend__col">
+              <div class="trend__bars">
+                <div
+                  class="trend__bar"
+                  [style.height.%]="barPercent(day.created)"
+                  [title]="day.created + ' booked on ' + day.label"
+                ></div>
+                <div
+                  class="trend__bar trend__bar--done"
+                  [style.height.%]="barPercent(day.completed)"
+                  [title]="day.completed + ' completed on ' + day.label"
+                ></div>
+              </div>
+              <span class="trend__label">{{ day.label }}</span>
+            </div>
+          }
+        </div>
+
+        <div class="legend" style="margin-top: 16px">
+          <span><i style="background: var(--brand-500)"></i> Bookings received</span>
+          <span><i style="background: var(--green-500)"></i> Jobs completed</span>
+        </div>
+      </div>
+
+      <!-- ------------------------------ status breakdown ------------------------------ -->
+      <div class="card">
+        <div class="card__head">
+          <div>
+            <h3 class="card__title">Status breakdown</h3>
+            <p class="card__sub">Where every ticket currently sits</p>
+          </div>
+          <span class="stat__icon" aria-hidden="true">🧭</span>
+        </div>
+
+        @for (row of stats().statusBreakdown; track row.status) {
+          <div class="bar-row">
+            <span class="small strong">{{ row.label }}</span>
+            <div class="bar">
+              <div
+                class="bar__fill"
+                [class]="'bar__fill bar__fill--' + row.status"
+                [style.width.%]="row.pct"
+              ></div>
+            </div>
+            <span class="small muted" style="text-align: right">{{ row.count }}</span>
+          </div>
+        }
+
+        <hr class="divider" />
+        <p class="tiny muted" style="margin: 0">
+          {{ stats().cancelled }} cancelled · {{ stats().unassigned }} unassigned · updated live as
+          you work the queue.
+        </p>
+      </div>
+    </div>
+
+    <div class="split" style="margin-bottom: 24px">
+      <!-- ------------------------------ needs attention ------------------------------ -->
+      <div class="card">
+        <div class="card__head">
+          <div>
+            <h3 class="card__title">Needs attention</h3>
+            <p class="card__sub">Urgent or still-unassigned jobs, highest priority first</p>
+          </div>
+          <a class="link-arrow small" routerLink="/requests">Open queue</a>
+        </div>
+
+        @if (attention().length) {
+          <div class="stack stack--sm">
+            @for (request of attention(); track request.id) {
+              <a class="attention" [routerLink]="['/requests', request.id]">
+                <span class="attention__flag" [style.background]="'var(--brand-500)'"></span>
+                <span class="attention__body">
+                  <span class="row row--wrap" style="gap: 8px">
+                    <span class="mono strong">{{ request.reference }}</span>
+                    <span class="badge" [class]="'badge badge--' + request.priority">
+                      {{ priorityLabels[request.priority] }}
+                    </span>
+                    <span class="badge" [class]="'badge badge--' + request.status + ' badge--dot'">
+                      {{ statusLabels[request.status] }}
+                    </span>
+                    @if (!request.technicianId) {
+                      <span class="badge badge--cancelled">Unassigned</span>
+                    }
+                  </span>
+                  <span class="small muted" style="display: block; margin-top: 3px">
+                    {{ request.customerName }} · {{ issueLabel(request.issueCategory) }} ·
+                    {{ request.area }}
+                  </span>
+                  <span class="tiny muted">
+                    Requested {{ request.preferredDate }} · raised
+                    {{ request.createdAt | friendlyDate }}
+                  </span>
+                </span>
+              </a>
+            }
+          </div>
+        } @else {
+          <div class="alert alert--success">
+            <span class="alert__icon" aria-hidden="true">🎉</span>
+            <span>Nothing outstanding — every open job has a technician assigned.</span>
+          </div>
+        }
+      </div>
+
+      <!-- ------------------------------ issue mix + funnel ------------------------------ -->
+      <div class="stack">
+        <div class="card">
+          <div class="card__head">
+            <div>
+              <h3 class="card__title">Most common issues</h3>
+              <p class="card__sub">Across all requests, all time</p>
+            </div>
+            <span class="stat__icon" aria-hidden="true">🔧</span>
+          </div>
+
+          @for (issue of stats().issueBreakdown; track issue.label) {
+            <div class="bar-row">
+              <span class="small strong truncate">{{ issueLabel(issue.label) }}</span>
+              <div class="bar">
+                <div class="bar__fill" [style.width.%]="issuePercent(issue.count)"></div>
+              </div>
+              <span class="small muted" style="text-align: right">{{ issue.count }}</span>
+            </div>
+          }
+        </div>
+
+        <div class="card">
+          <div class="card__head">
+            <div>
+              <h3 class="card__title">Team snapshot</h3>
+              <p class="card__sub">Who is available right now</p>
+            </div>
+            <a class="link-arrow small" routerLink="/technicians">Manage</a>
+          </div>
+
+          <div class="row row--wrap" style="gap: 10px; margin-bottom: 14px">
+            <span class="badge badge--available badge--dot">
+              {{ team.teamSummary().byStatus.available }} available
+            </span>
+            <span class="badge badge--on_job badge--dot">
+              {{ team.teamSummary().byStatus.on_job }} on job
+            </span>
+            <span class="badge badge--off_duty badge--dot">
+              {{ team.teamSummary().byStatus.off_duty }} off duty
+            </span>
+          </div>
+
+          <div class="stack stack--sm">
+            @for (technician of team.withWorkload(); track technician.id) {
+              <div class="row" style="gap: 10px">
+                <span class="avatar avatar--sm" [style.background]="technician.tint">
+                  {{ technician.initials }}
+                </span>
+                <span class="small strong">{{ technician.name }}</span>
+                <span class="spacer"></span>
+                <span class="tiny muted">{{ technician.openJobs }} open</span>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p class="tiny muted">
+      All numbers are computed live from the in-memory request store — create a booking or move a
+      ticket and they update instantly.
+    </p>
+  </div>
+</section>
