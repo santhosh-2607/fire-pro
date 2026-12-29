@@ -32,15 +32,23 @@ export class App {
   /** Count shown on the "Requests" nav item. */
   protected readonly openCount = computed(() => this.requestsService.activeRequests().length);
 
-  protected readonly navItems: NavItem[] = [
-    { label: 'Home', path: '/', exact: true },
-    { label: 'Book a Service', path: '/book' },
-    { label: 'Requests', path: '/requests', badge: true },
-    { label: 'Technicians', path: '/technicians' },
-    { label: 'Dashboard', path: '/dashboard' },
-  ];
+  protected readonly navItems = computed<NavItem[]>(() => {
+    const publicItems: NavItem[] = [
+      { label: 'Home', path: '/', exact: true },
+      { label: 'Book a Service', path: '/book' },
+    ];
+    if (!this.auth.isAdmin()) return publicItems;
+    return [
+      ...publicItems,
+      { label: 'Requests', path: '/requests', badge: true },
+      { label: 'Technicians', path: '/technicians' },
+      { label: 'Dashboard', path: '/dashboard' },
+    ];
+  });
 
   constructor() {
+    void this.auth.checkAccess();
+
     // Close the mobile drawer whenever navigation happens.
     this.router.events
       .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))

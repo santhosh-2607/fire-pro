@@ -6,8 +6,8 @@ import {
   TechnicianWithWorkload,
   TECHNICIAN_STATUS_ORDER,
 } from '../models/technician.model';
-import { TECHNICIANS } from '../data/mock-data';
 import { ServiceRequestService } from './service-request.service';
+import { SupabaseDataService } from './supabase-data.service';
 
 const STORAGE_KEY = 'flamefixpro.technicians.v1';
 
@@ -25,12 +25,20 @@ function loadFromStorage(): Technician[] | null {
 @Injectable({ providedIn: 'root' })
 export class TechnicianService {
   private readonly requestsService = inject(ServiceRequestService);
+  private readonly data = inject(SupabaseDataService);
 
   private readonly _technicians = signal<Technician[]>(
-    loadFromStorage() ?? TECHNICIANS.map((t) => ({ ...t })),
+    loadFromStorage() ?? [],
   );
 
   readonly technicians = this._technicians.asReadonly();
+  readonly databaseError = signal('');
+
+  constructor() {
+    this._technicians.set([]);
+    this.persist();
+    void this.loadFromDatabase();
+  }
 
   /** Technicians enriched with live workload taken from the request board. */
   readonly withWorkload = computed<TechnicianWithWorkload[]>(() => {
@@ -90,6 +98,8 @@ export class TechnicianService {
       list.map((t) => (t.id === id ? { ...t, status } : t)),
     );
     this.persist();
+    const technician = this._technicians().find((item) => item.id === id);
+    if (technician) void this.saveToDatabase(technician);
   }
 
   toggleStatus(id: string): void {
@@ -100,9 +110,14 @@ export class TechnicianService {
     this.setStatus(id, next);
   }
 
-  resetDemoData(): void {
-    this._technicians.set(TECHNICIANS.map((t) => ({ ...t })));
+  clearData(): void {
+    this._technicians.set([]);
     this.persist();
+    void this.data.clearTechnicians().catch((error) =>
+      this.databaseError.set(
+        error instanceof Error ? error.message : 'Could not clear technicians from Supabase.',
+      ),
+    );
   }
 
   private persist(): void {
@@ -110,6 +125,45 @@ export class TechnicianService {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(this._technicians()));
     } catch {
       /* storage unavailable — in-memory only */
+    }
+  }
+
+  private async loadFromDatabase(): Promise<void> {
+    try {
+      const technicians = await this.data.loadTechnicians();
+      if (technicians.length) {
+        this._technicians.set(technicians);
+        this.persist();
+      } else {
+        await this.syncTechniciansToDatabase(this._technicians());
+      }
+      this.databaseError.set('');
+    } catch (error) {
+      this.databaseError.set(
+        error instanceof Error ? error.message : 'Could not synchronize technicians with Supabase.',
+      );
+    }
+  }
+
+  private async saveToDatabase(technician: Technician): Promise<void> {
+    try {
+      await this.data.saveTechnician(technician);
+      this.databaseError.set('');
+    } catch (error) {
+      this.databaseError.set(
+        error instanceof Error ? error.message : 'Could not synchronize technicians with Supabase.',
+      );
+    }
+  }
+
+  private async syncTechniciansToDatabase(technicians: Technician[]): Promise<void> {
+    try {
+      await Promise.all(technicians.map((technician) => this.data.saveTechnician(technician)));
+      this.databaseError.set('');
+    } catch (error) {
+      this.databaseError.set(
+        error instanceof Error ? error.message : 'Could not synchronize technicians with Supabase.',
+      );
     }
   }
 }

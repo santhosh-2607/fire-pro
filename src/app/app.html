@@ -24,7 +24,7 @@
     </button>
 
     <nav class="nav" id="primary-nav" [class.is-open]="menuOpen()" aria-label="Primary">
-      @for (item of navItems; track item.path) {
+      @for (item of navItems(); track item.path) {
         <a
           class="nav__link"
           [routerLink]="item.path"
@@ -39,7 +39,7 @@
       }
       <a class="btn btn--primary header-cta" routerLink="/book">Book a Service</a>
       @if (!auth.isAdmin()) {
-        <a class="btn btn--outline" routerLink="/login">Sign in</a>
+        <a class="btn btn--outline" routerLink="/login">Admin sign in</a>
       }
       @if (auth.isAdmin()) {
         <button class="btn btn--outline" type="button" (click)="signOut()">Sign out</button>
@@ -82,16 +82,18 @@
         </ul>
       </div>
 
-      <div>
-        <h4>Operations</h4>
-        <ul class="footer-list">
-          <li><a routerLink="/">Business home</a></li>
-          <li><a routerLink="/dashboard">Dashboard</a></li>
-          <li><a routerLink="/requests">Service requests</a></li>
-          <li><a routerLink="/technicians">Technician roster</a></li>
-          <li><a routerLink="/book">New booking</a></li>
-        </ul>
-      </div>
+      @if (auth.isAdmin()) {
+        <div>
+          <h4>Operations</h4>
+          <ul class="footer-list">
+            <li><a routerLink="/">Business home</a></li>
+            <li><a routerLink="/dashboard">Dashboard</a></li>
+            <li><a routerLink="/requests">Service requests</a></li>
+            <li><a routerLink="/technicians">Technician roster</a></li>
+            <li><a routerLink="/book">New booking</a></li>
+          </ul>
+        </div>
+      }
 
       <div>
         <h4>Contact</h4>

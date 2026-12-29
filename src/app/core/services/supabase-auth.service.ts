@@ -1,4 +1,4 @@
-import { computed, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
 
 import {
   ADMIN_EMAIL,
@@ -6,6 +6,7 @@ import {
   SUPABASE_PUBLISHABLE_KEY,
   SUPABASE_URL,
 } from './supabase-auth.config';
+import { SupabaseDataService } from './supabase-data.service';
 
 interface SupabaseUser {
   id: string;
@@ -49,6 +50,7 @@ function errorMessage(body: unknown, fallback: string): string {
 
 @Injectable({ providedIn: 'root' })
 export class SupabaseAuthService {
+  private readonly data = inject(SupabaseDataService);
   private readonly currentUser = signal<SupabaseUser | null>(null);
   readonly isAdmin = computed(
     () => this.currentUser()?.email.toLowerCase() === ADMIN_EMAIL.toLowerCase(),
@@ -138,6 +140,7 @@ export class SupabaseAuthService {
       user: result['user'],
     };
     this.saveSession(session);
+    await this.data.setAdminSession(session.access_token, session.refresh_token);
     this.currentUser.set(session.user);
   }
 
@@ -173,6 +176,7 @@ export class SupabaseAuthService {
   async signOut(): Promise<void> {
     const session = this.readSession();
     this.clearSession();
+    await this.data.clearAdminSession();
     if (!session || !isSupabaseConfigured()) return;
 
     const response = await fetch(`${SUPABASE_URL}/auth/v1/logout`, {
@@ -216,6 +220,7 @@ export class SupabaseAuthService {
       user: result['user'],
     };
     this.saveSession(session);
+    await this.data.setAdminSession(session.access_token, session.refresh_token);
     return session;
   }
 

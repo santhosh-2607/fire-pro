@@ -74,12 +74,14 @@ Dashboard access uses Supabase email/password authentication and is limited in t
 configured administrator email. Login credentials are managed by Supabase Auth; they are not
 stored in the application source. Before signing in:
 
-1. Copy the project's **publishable** (or legacy `anon`) key from Supabase Project Settings → API
-   Keys into `SUPABASE_PUBLISHABLE_KEY` in `src/app/core/services/supabase-auth.config.ts`.
-   Never use a service-role/secret key in browser code.
+1. Use the project's **publishable** (or legacy `anon`) key in `SUPABASE_PUBLISHABLE_KEY` in
+   `src/app/core/services/supabase-auth.config.ts`. Never use a service-role/secret key in browser code.
 2. Create/enable the administrator account in Supabase Authentication with email/password sign-in.
-3. Configure Supabase policies (RLS) for any private database tables. The current dashboard data
-   remains in the app's local request store; a frontend route guard does not secure database rows.
+3. Apply `supabase/migrations/20261229000000_add_service_database.sql` in the Supabase SQL Editor.
+   This creates `service_requests` and `technicians`, enables RLS, permits public booking inserts,
+   and restricts dashboard reads and changes to authenticated users.
+4. Restart the Angular app after applying the migration. Requests and technician changes are then
+   persisted to Supabase and mirrored to localStorage for fallback/offline resilience.
 
 ---
 

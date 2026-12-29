@@ -1,4 +1,4 @@
-import { computed, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
 import {
   ACTIVE_STATUSES,
   NewServiceRequest,
@@ -9,8 +9,8 @@ import {
   STATUS_ORDER,
   allowedTransitions,
 } from '../models/service-request.model';
-import { buildSeedRequests } from '../data/mock-data';
 import { estimateQuote } from '../data/pricing';
+import { SupabaseDataService } from './supabase-data.service';
 
 const STORAGE_KEY = 'flamefixpro.requests.v1';
 
@@ -54,9 +54,11 @@ const PRIORITY_WEIGHT: Record<Priority, number> = {
 
 @Injectable({ providedIn: 'root' })
 export class ServiceRequestService {
+  private readonly data = inject(SupabaseDataService);
   private readonly _requests = signal<ServiceRequest[]>(
-    loadFromStorage() ?? buildSeedRequests(),
+    loadFromStorage() ?? [],
   );
+  readonly databaseError = signal('');
 
   /** Read-only view of every request, newest first. */
   readonly requests = this._requests.asReadonly();
@@ -84,9 +86,9 @@ export class ServiceRequestService {
   private nextTicketNumber = this.computeNextTicketNumber();
 
   constructor() {
-    // Keep every in-memory change mirrored to the browser so a reload
-    // does not throw the demo data away.
+    this._requests.set([]);
     this.persist();
+    void this.loadFromDatabase();
   }
 
   getById(id: string): ServiceRequest | undefined {
@@ -121,6 +123,7 @@ export class ServiceRequestService {
     };
     this._requests.update((list) => [request, ...list]);
     this.persist();
+    void this.saveToDatabase(request);
     return request;
   }
 
@@ -140,6 +143,8 @@ export class ServiceRequestService {
       }),
     );
     this.persist();
+    const updated = this._requests().find((request) => request.id === id);
+    if (updated) void this.saveToDatabase(updated);
   }
 
   /** Move a ticket to its next state in the workflow. */
@@ -206,13 +211,15 @@ export class ServiceRequestService {
   remove(id: string): void {
     this._requests.update((list) => list.filter((r) => r.id !== id));
     this.persist();
+    void this.data.deleteRequest(id).catch((error) => this.setDatabaseError(error));
   }
 
-  /** Restore the shipped demo dataset (localStorage + memory). */
-  resetDemoData(): void {
-    this.nextTicketNumber = this.computeNextTicketNumber();
-    this._requests.set(buildSeedRequests());
+  /** Remove all request data from memory, localStorage, and Supabase. */
+  clearData(): void {
+    this.nextTicketNumber = 1051;
+    this._requests.set([]);
     this.persist();
+    void this.data.clearRequests().catch((error) => this.setDatabaseError(error));
   }
 
   statusCounts(): Record<ServiceRequestStatus, number> {
@@ -341,5 +348,42 @@ export class ServiceRequestService {
       // Storage may be unavailable (private mode) — the app still works with
       // in-memory data only.
     }
+  }
+
+  private async loadFromDatabase(): Promise<void> {
+    try {
+      const requests = await this.data.loadRequests();
+      if (requests.length) {
+        this._requests.set(requests);
+        this.persist();
+      }
+      this.databaseError.set('');
+    } catch (error) {
+      this.setDatabaseError(error);
+    }
+  }
+
+  private async saveToDatabase(request: ServiceRequest): Promise<void> {
+    try {
+      await this.data.saveRequest(request);
+      this.databaseError.set('');
+    } catch (error) {
+      this.setDatabaseError(error);
+    }
+  }
+
+  private async syncRequestsToDatabase(requests: ServiceRequest[]): Promise<void> {
+    try {
+      await Promise.all(requests.map((request) => this.data.saveRequest(request)));
+      this.databaseError.set('');
+    } catch (error) {
+      this.setDatabaseError(error);
+    }
+  }
+
+  private setDatabaseError(error: unknown): void {
+    this.databaseError.set(
+      error instanceof Error ? error.message : 'Could not synchronize with Supabase.',
+    );
   }
 }

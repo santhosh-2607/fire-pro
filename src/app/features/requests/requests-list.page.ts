@@ -152,10 +152,13 @@ export class RequestsListPage {
     return new Date(`${request.preferredDate}T00:00:00`).getTime() < today.getTime();
   }
 
-  protected resetDemoData(): void {
-    this.requestsService.resetDemoData();
-    this.technicians.resetDemoData();
+  protected clearData(): void {
+    if (!window.confirm('Remove all service requests and technicians? This cannot be undone.')) {
+      return;
+    }
+    this.requestsService.clearData();
+    this.technicians.clearData();
     this.clearFilters();
-    this.toasts.info('Demo data restored', 'All requests and technicians are back to the shipped set.');
+    this.toasts.info('Data cleared', 'All requests and technicians have been removed.');
   }
 }
