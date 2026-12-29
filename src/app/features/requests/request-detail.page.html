@@ -86,6 +86,21 @@
               <dd>{{ req.email }}</dd>
               <dt>Address</dt>
               <dd>{{ req.address }}, {{ req.area }} — {{ req.pincode }}</dd>
+              @if (req.locationCoordinates; as location) {
+                <dt>Map pin</dt>
+                <dd>
+                  <a
+                    [href]="'https://www.google.com/maps/search/?api=1&query=' + location.latitude + ',' + location.longitude"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Open pinned location
+                  </a>
+                  <span class="tiny muted">
+                    (±{{ location.accuracyMeters }} m)
+                  </span>
+                </dd>
+              }
               <dt>Stove</dt>
               <dd>{{ stoveLabels[req.stoveType] }} · {{ req.stoveBrand }}</dd>
               <dt>Reported issue</dt>

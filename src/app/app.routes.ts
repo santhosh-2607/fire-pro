@@ -20,18 +20,21 @@ export const routes: Routes = [
   {
     path: 'requests',
     title: 'Service Requests — FlameFix Pro',
+    canActivate: [dashboardAuthGuard],
     loadComponent: () =>
       import('./features/requests/requests-list.page').then((m) => m.RequestsListPage),
   },
   {
     path: 'requests/:id',
     title: 'Request Detail — FlameFix Pro',
+    canActivate: [dashboardAuthGuard],
     loadComponent: () =>
       import('./features/requests/request-detail.page').then((m) => m.RequestDetailPage),
   },
   {
     path: 'technicians',
     title: 'Technicians — FlameFix Pro',
+    canActivate: [dashboardAuthGuard],
     loadComponent: () =>
       import('./features/technicians/technicians.page').then((m) => m.TechniciansPage),
   },
@@ -40,6 +43,18 @@ export const routes: Routes = [
     title: 'Admin Sign In — FlameFix Pro',
     loadComponent: () =>
       import('./features/admin-login/admin-login.page').then((m) => m.AdminLoginPage),
+  },
+  {
+    path: 'login',
+    title: 'Sign In — FlameFix Pro',
+    loadComponent: () =>
+      import('./features/admin-login/admin-login.page').then((m) => m.AdminLoginPage),
+  },
+  {
+    path: 'register',
+    title: 'Create Account — FlameFix Pro',
+    loadComponent: () =>
+      import('./features/register/register.page').then((m) => m.RegisterPage),
   },
   {
     path: 'dashboard',

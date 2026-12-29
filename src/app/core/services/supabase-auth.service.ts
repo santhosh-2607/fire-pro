@@ -141,6 +141,35 @@ export class SupabaseAuthService {
     this.currentUser.set(session.user);
   }
 
+  async signUp(
+    email: string,
+    password: string,
+    fullName: string,
+    phone: string,
+  ): Promise<void> {
+    this.authError.set('');
+    if (!isSupabaseConfigured()) {
+      throw new Error('Supabase is not configured. Add the project publishable key first.');
+    }
+
+    const response = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
+      method: 'POST',
+      headers: this.headers(),
+      body: JSON.stringify({
+        email: email.trim(),
+        password,
+        data: {
+          full_name: fullName.trim(),
+          phone: phone.trim(),
+        },
+      }),
+    });
+    const body: unknown = await response.json();
+    if (!response.ok) {
+      throw new Error(errorMessage(body, 'Could not create your account.'));
+    }
+  }
+
   async signOut(): Promise<void> {
     const session = this.readSession();
     this.clearSession();

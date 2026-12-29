@@ -139,6 +139,34 @@
 
           <!-- Address -->
           <h3 class="form-section">2 · Service address</h3>
+          <div class="location-pick">
+            <button
+              class="btn btn--outline location-pick__button"
+              type="button"
+              (click)="useCurrentLocation()"
+              [disabled]="locating()"
+            >
+              <span aria-hidden="true">⌖</span>
+              {{ locating() ? 'Finding your location…' : 'Use my current location' }}
+            </button>
+            <span class="field__hint">
+              Adds a precise map pin. Your browser will ask for permission.
+            </span>
+          </div>
+          @if (locationCoordinates(); as location) {
+            <div class="location-result" role="status">
+              <span aria-hidden="true">📍</span>
+              <span>
+                Location pinned at {{ location.latitude | number: '1.5-5' }},
+                {{ location.longitude | number: '1.5-5' }}
+                <span class="location-result__accuracy">±{{ location.accuracyMeters }} m</span>
+              </span>
+              <button class="text-button" type="button" (click)="useCurrentLocation()">Update</button>
+            </div>
+          }
+          @if (locationError()) {
+            <div class="location-error" role="alert">{{ locationError() }}</div>
+          }
           <div class="field">
             <label class="field__label" for="address">
               Flat / house, street, landmark <span class="req">*</span>

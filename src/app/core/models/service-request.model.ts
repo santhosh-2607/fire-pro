@@ -36,6 +36,12 @@ export type Priority = 'low' | 'normal' | 'high' | 'urgent';
 
 export type TimeSlot = 'morning' | 'afternoon' | 'evening';
 
+export interface ServiceLocation {
+  latitude: number;
+  longitude: number;
+  accuracyMeters: number;
+}
+
 /** One entry of the immutable audit trail kept on every request. */
 export interface StatusEvent {
   status: ServiceRequestStatus;
@@ -52,6 +58,7 @@ export interface ServiceRequest {
   phone: string;
   email: string;
   address: string;
+  locationCoordinates?: ServiceLocation | null;
   area: string;
   pincode: string;
   stoveType: StoveType;
@@ -81,6 +88,7 @@ export type NewServiceRequest = Pick<
   | 'phone'
   | 'email'
   | 'address'
+  | 'locationCoordinates'
   | 'area'
   | 'pincode'
   | 'stoveType'

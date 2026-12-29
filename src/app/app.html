@@ -38,6 +38,9 @@
         </a>
       }
       <a class="btn btn--primary header-cta" routerLink="/book">Book a Service</a>
+      @if (!auth.isAdmin()) {
+        <a class="btn btn--outline" routerLink="/login">Sign in</a>
+      }
       @if (auth.isAdmin()) {
         <button class="btn btn--outline" type="button" (click)="signOut()">Sign out</button>
       }

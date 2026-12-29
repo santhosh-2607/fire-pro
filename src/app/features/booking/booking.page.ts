@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
 import {
   AbstractControl,
   FormBuilder,
@@ -14,6 +15,7 @@ import {
   NewServiceRequest,
   PRIORITY_LABELS,
   Priority,
+  ServiceLocation,
   STOVE_TYPE_LABELS,
   ServiceRequest,
   StoveType,
@@ -46,7 +48,7 @@ function futureDateValidator(control: AbstractControl): ValidationErrors | null 
 
 @Component({
   selector: 'app-booking',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [DecimalPipe, ReactiveFormsModule, RouterLink],
   templateUrl: './booking.page.html',
   styleUrl: './booking.page.scss',
 })
@@ -68,6 +70,9 @@ export class BookingPage {
   protected readonly submitted = signal<ServiceRequest | null>(null);
   protected readonly submitting = signal(false);
   protected readonly showErrors = signal(false);
+  protected readonly locating = signal(false);
+  protected readonly locationCoordinates = signal<ServiceLocation | null>(null);
+  protected readonly locationError = signal('');
 
   protected readonly form = this.fb.nonNullable.group({
     customerName: ['', [Validators.required, Validators.minLength(3)]],
@@ -141,6 +146,37 @@ export class BookingPage {
     return this.form.controls[name];
   }
 
+  protected useCurrentLocation(): void {
+    this.locationError.set('');
+    if (!navigator.geolocation) {
+      this.locationError.set('Location is not available in this browser. Enter your address manually.');
+      return;
+    }
+
+    this.locating.set(true);
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        this.locationCoordinates.set({
+          latitude: coords.latitude,
+          longitude: coords.longitude,
+          accuracyMeters: Math.round(coords.accuracy),
+        });
+        this.locating.set(false);
+      },
+      (error) => {
+        this.locationError.set(
+          error.code === error.PERMISSION_DENIED
+            ? 'Location permission was denied. Allow access in your browser settings or enter the address manually.'
+            : error.code === error.POSITION_UNAVAILABLE
+              ? 'Your location could not be determined. Try again or enter the address manually.'
+              : 'Location request timed out. Try again or enter the address manually.',
+        );
+        this.locating.set(false);
+      },
+      { enableHighAccuracy: true, timeout: 15_000, maximumAge: 30_000 },
+    );
+  }
+
   protected submit(): void {
     if (this.form.invalid) {
       this.showErrors.set(true);
@@ -159,6 +195,7 @@ export class BookingPage {
       phone: raw.phone.trim(),
       email: raw.email.trim(),
       address: raw.address.trim(),
+      locationCoordinates: this.locationCoordinates(),
       area: raw.area.trim(),
       pincode: raw.pincode.trim(),
       stoveType: raw.stoveType,
@@ -199,6 +236,8 @@ export class BookingPage {
       priority: 'normal',
       consent: false,
     });
+    this.locationCoordinates.set(null);
+    this.locationError.set('');
     this.issue.set('no-ignition');
     this.stove.set('lpg-2-burner');
     this.priority.set('normal');

@@ -1,12 +1,12 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
 import { SupabaseAuthService } from '../../core/services/supabase-auth.service';
 
 @Component({
   selector: 'app-admin-login',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './admin-login.page.html',
   styleUrl: './admin-login.page.scss',
 })
@@ -15,6 +15,7 @@ export class AdminLoginPage {
   private readonly router = inject(Router);
   protected readonly auth = inject(SupabaseAuthService);
   protected readonly busy = signal(false);
+  protected readonly showPassword = signal(false);
   protected readonly form = this.formBuilder.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
     password: ['', Validators.required],
