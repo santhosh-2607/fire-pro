@@ -7,9 +7,9 @@
       </a>
 
       <div class="auth-aside__copy">
-        <span class="eyebrow auth-eyebrow">Welcome back</span>
-        <h2>Reliable stove care, right where you need it.</h2>
-        <p>Sign in to manage bookings, track technician visits and keep your service history in one place.</p>
+        <span class="eyebrow auth-eyebrow">Administrator access</span>
+        <h2>Keep every service request moving.</h2>
+        <p>Sign in to manage bookings, technician assignments and the FlameFix Pro dashboard.</p>
       </div>
 
       <div class="auth-proof">
@@ -25,14 +25,14 @@
 
     <main class="auth-main">
       <div class="auth-main__top">
-        <span>New to FlameFix?</span>
-        <a class="btn btn--outline btn--sm" routerLink="/register">Create account</a>
+        <span>Field team access?</span>
+        <a class="btn btn--outline btn--sm" routerLink="/technician-login">Technician sign in</a>
       </div>
 
       <div class="auth-form-wrap">
-        <span class="eyebrow">Secure account access</span>
-        <h1>Sign in to your account</h1>
-        <p class="auth-lead">Enter your details to continue to FlameFix Pro.</p>
+        <span class="eyebrow">Secure operations access</span>
+        <h1>Admin sign in</h1>
+        <p class="auth-lead">Enter your administrator credentials to continue.</p>
 
         @if (!auth.configured()) {
           <div class="alert alert--warn" role="status">
@@ -100,8 +100,8 @@
         }
 
         <p class="auth-switch">
-          Don’t have an account?
-          <a routerLink="/register">Create one</a>
+          Customer account?
+          <a routerLink="/login">Sign in here</a>
         </p>
       </div>
     </main>

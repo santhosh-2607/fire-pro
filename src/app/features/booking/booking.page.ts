@@ -25,6 +25,7 @@ import {
 } from '../../core/models/service-request.model';
 import { estimateQuote, formatInr, quoteBreakdown } from '../../core/data/pricing';
 import { ServiceRequestService } from '../../core/services/service-request.service';
+import { SupabaseAuthService } from '../../core/services/supabase-auth.service';
 import { ToastService } from '../../core/services/toast.service';
 
 /** Rejects phone numbers that do not carry 10–15 digits. */
@@ -55,6 +56,7 @@ function futureDateValidator(control: AbstractControl): ValidationErrors | null 
 export class BookingPage {
   private readonly fb = inject(FormBuilder);
   private readonly requests = inject(ServiceRequestService);
+  private readonly auth = inject(SupabaseAuthService);
   private readonly toasts = inject(ToastService);
 
   protected readonly stoveTypes = Object.entries(STOVE_TYPE_LABELS) as [StoveType, string][];
@@ -177,7 +179,7 @@ export class BookingPage {
     );
   }
 
-  protected submit(): void {
+  protected async submit(): Promise<void> {
     if (this.form.invalid) {
       this.showErrors.set(true);
       this.form.markAllAsTouched();
@@ -207,14 +209,22 @@ export class BookingPage {
       priority: raw.priority,
     };
 
-    const created = this.requests.create(payload);
-    this.submitted.set(created);
-    this.submitting.set(false);
-    this.toasts.success(
-      `Booking ${created.reference} received`,
-      'Our team will confirm the visit slot shortly.',
-    );
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    try {
+      const created = await this.requests.create(payload, this.auth.customerId());
+      this.submitted.set(created);
+      this.toasts.success(
+        `Booking ${created.reference} received`,
+        'Our team will confirm the visit slot shortly.',
+      );
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (error) {
+      this.toasts.error(
+        'Booking could not be saved',
+        error instanceof Error ? error.message : 'Please try again.',
+      );
+    } finally {
+      this.submitting.set(false);
+    }
   }
 
   protected bookAnother(): void {

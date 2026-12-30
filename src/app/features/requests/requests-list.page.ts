@@ -30,7 +30,7 @@ const PRIORITY_RANK: Record<Priority, number> = { urgent: 0, high: 1, normal: 2,
   styleUrl: './requests-list.page.scss',
 })
 export class RequestsListPage {
-  private readonly requestsService = inject(ServiceRequestService);
+  protected readonly requestsService = inject(ServiceRequestService);
   protected readonly technicians = inject(TechnicianService);
   private readonly toasts = inject(ToastService);
 
@@ -86,6 +86,11 @@ export class RequestsListPage {
   });
 
   protected readonly hasRows = computed(() => this.rows().length > 0);
+
+  constructor() {
+    void this.requestsService.refreshFromDatabase();
+    void this.technicians.refreshFromDatabase();
+  }
 
   protected countFor(filter: FilterKey): number {
     const stats = this.stats();

@@ -48,6 +48,10 @@ export class SupabaseDataService {
   }
 
   async setAdminSession(accessToken: string, refreshToken: string): Promise<void> {
+    await this.setUserSession(accessToken, refreshToken);
+  }
+
+  async setUserSession(accessToken: string, refreshToken: string): Promise<void> {
     if (!this.client) return;
     const { error } = await this.client.auth.setSession({
       access_token: accessToken,
@@ -82,6 +86,22 @@ export class SupabaseDataService {
       { onConflict: 'id' },
     );
     if (error) throw error;
+  }
+
+  async updateAssignedRequestStatus(
+    requestId: string,
+    status: 'in_progress' | 'completed',
+  ): Promise<ServiceRequest> {
+    if (!this.client) throw new Error('Supabase is not configured.');
+    const { data, error } = await this.client.rpc('update_assigned_request_status', {
+      request_id: requestId,
+      next_status: status,
+    });
+    if (error) throw error;
+    if (!data || typeof data !== 'object') {
+      throw new Error('Supabase returned an invalid updated request.');
+    }
+    return data as ServiceRequest;
   }
 
   async deleteRequest(id: string): Promise<void> {

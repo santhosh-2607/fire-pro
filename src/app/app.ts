@@ -33,17 +33,21 @@ export class App {
   protected readonly openCount = computed(() => this.requestsService.activeRequests().length);
 
   protected readonly navItems = computed<NavItem[]>(() => {
-    const publicItems: NavItem[] = [
-      { label: 'Home', path: '/', exact: true },
-      { label: 'Book a Service', path: '/book' },
-    ];
-    if (!this.auth.isAdmin()) return publicItems;
-    return [
-      ...publicItems,
-      { label: 'Requests', path: '/requests', badge: true },
-      { label: 'Technicians', path: '/technicians' },
-      { label: 'Dashboard', path: '/dashboard' },
-    ];
+    const home: NavItem = { label: 'Home', path: '/', exact: true };
+    if (this.auth.isAdmin()) {
+      return [
+        home,
+        { label: 'Requests', path: '/requests', badge: true },
+        { label: 'Technicians', path: '/technicians' },
+        { label: 'Dashboard', path: '/dashboard' },
+      ];
+    }
+    if (this.auth.isTechnician()) {
+      return [home, { label: 'My jobs', path: '/technician-dashboard' }];
+    }
+    return this.auth.isUserSignedIn()
+      ? [home, { label: 'Book a Service', path: '/book' }, { label: 'My requests', path: '/my-requests' }]
+      : [home];
   });
 
   constructor() {

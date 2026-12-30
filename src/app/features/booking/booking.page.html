@@ -17,7 +17,7 @@
         </div>
 
         <div class="row row--wrap" style="justify-content: center; margin-top: 22px; gap: 10px">
-          <a class="btn btn--primary" [routerLink]="['/requests', ticket.id]">Track this request →</a>
+          <a class="btn btn--primary" routerLink="/my-requests">Track this request →</a>
           <button class="btn btn--outline" type="button" (click)="bookAnother()">
             Book another service
           </button>
@@ -358,8 +358,8 @@
           </div>
 
           <p class="tiny muted" style="margin: 14px 0 0">
-            This is a demo app — bookings are stored in your browser only and no real technician is
-            dispatched.
+            Your booking is saved to your account so you can follow its status. No technician is
+            dispatched until our team confirms your request.
           </p>
         </form>
 

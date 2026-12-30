@@ -84,6 +84,7 @@ export class ServiceRequestService {
   );
 
   private nextTicketNumber = this.computeNextTicketNumber();
+  private loadGeneration = 0;
 
   constructor() {
     this._requests.set([]);
@@ -100,10 +101,11 @@ export class ServiceRequestService {
     return computed(() => (id ? this.getById(id) : undefined));
   }
 
-  create(payload: NewServiceRequest): ServiceRequest {
+  async create(payload: NewServiceRequest, customerId: string): Promise<ServiceRequest> {
     const now = new Date().toISOString();
     const request: ServiceRequest = {
       ...payload,
+      customerId,
       id: `req-${Math.random().toString(36).slice(2, 10)}`,
       reference: `GS-${this.nextTicketNumber++}`,
       status: 'pending',
@@ -123,8 +125,24 @@ export class ServiceRequestService {
     };
     this._requests.update((list) => [request, ...list]);
     this.persist();
-    void this.saveToDatabase(request);
+    try {
+      await this.data.saveRequest(request);
+      this.databaseError.set('');
+    } catch (error) {
+      this._requests.update((list) => list.filter((item) => item.id !== request.id));
+      this.persist();
+      this.setDatabaseError(error);
+      throw error;
+    }
     return request;
+  }
+
+  async refreshFromDatabase(): Promise<void> {
+    this.loadGeneration += 1;
+    this._requests.set([]);
+    this.persist();
+    this.databaseError.set('');
+    await this.loadFromDatabase();
   }
 
   update(id: string, changes: Partial<ServiceRequest>, note?: string): void {
@@ -176,6 +194,16 @@ export class ServiceRequestService {
 
     this.update(id, changes, note ?? `Status moved to ${STATUS_LABELS[status]}.`);
     return this.getById(id);
+  }
+
+  async setTechnicianStatus(
+    id: string,
+    status: 'in_progress' | 'completed',
+  ): Promise<ServiceRequest> {
+    const updated = await this.data.updateAssignedRequestStatus(id, status);
+    this._requests.update((list) => list.map((request) => request.id === id ? updated : request));
+    this.persist();
+    return updated;
   }
 
   assignTechnician(id: string, technicianId: string | null, note?: string): void {
@@ -351,14 +379,15 @@ export class ServiceRequestService {
   }
 
   private async loadFromDatabase(): Promise<void> {
+    const generation = ++this.loadGeneration;
     try {
       const requests = await this.data.loadRequests();
-      if (requests.length) {
-        this._requests.set(requests);
-        this.persist();
-      }
+      if (generation !== this.loadGeneration) return;
+      this._requests.set(requests);
+      this.persist();
       this.databaseError.set('');
     } catch (error) {
+      if (generation !== this.loadGeneration) return;
       this.setDatabaseError(error);
     }
   }

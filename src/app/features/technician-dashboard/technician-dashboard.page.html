@@ -1,0 +1,101 @@
+<section class="page">
+  <div class="shell">
+    <div style="margin-bottom: 22px">
+      <span class="eyebrow">Field team</span>
+      <h1 style="margin-bottom: 4px">My jobs</h1>
+      @if (technician(); as profile) {
+        <p class="lead" style="margin: 0">
+          Welcome, {{ profile.name }}. Here are the service visits assigned to you.
+        </p>
+      }
+    </div>
+
+    @if (loading()) {
+      <div class="card empty"><p>Loading your assigned jobs…</p></div>
+    } @else if (requestsService.databaseError() || team.databaseError()) {
+      <div class="alert alert--danger" role="alert">
+        <span class="alert__icon" aria-hidden="true">⚠️</span>
+        <span>
+          Could not load your assigned work.
+          {{ requestsService.databaseError() || team.databaseError() }}
+        </span>
+      </div>
+    } @else if (openJobs().length) {
+      <div class="grid grid--2">
+        @for (job of openJobs(); track job.id) {
+          <article class="card">
+            <div class="row row--between row--wrap" style="gap: 12px">
+              <div>
+                <span class="mono strong">{{ job.reference }}</span>
+                <h3 style="margin: 6px 0">{{ issueLabels[job.issueCategory] }}</h3>
+              </div>
+              <span class="badge" [class]="'badge badge--' + job.status + ' badge--dot'">
+                {{ statusLabels[job.status] }}
+              </span>
+            </div>
+
+            <div class="stack stack--sm">
+              <div class="strong">{{ job.customerName }}</div>
+              <a [href]="'tel:' + job.phone">{{ job.phone }}</a>
+              <div>{{ job.address }}, {{ job.area }} — {{ job.pincode }}</div>
+              <div>
+                {{ job.stoveBrand }} · {{ job.issueDescription }}
+              </div>
+              <div>
+                <strong>Requested:</strong> {{ prettyDate(job.preferredDate) }} ·
+                {{ job.preferredSlot }}
+              </div>
+              <div><strong>Estimate:</strong> {{ formatInr(job.quotedAmount) }}</div>
+            </div>
+
+            <div class="row row--wrap" style="gap: 10px; margin-top: 18px">
+              @if (job.status === 'scheduled') {
+                <button
+                  class="btn btn--primary"
+                  type="button"
+                  [disabled]="busyRequestId() === job.id"
+                  (click)="updateStatus(job, 'in_progress')"
+                >
+                  {{ busyRequestId() === job.id ? 'Updating…' : 'Start job' }}
+                </button>
+              }
+              @if (job.status === 'in_progress') {
+                <button
+                  class="btn btn--primary"
+                  type="button"
+                  [disabled]="busyRequestId() === job.id"
+                  (click)="updateStatus(job, 'completed')"
+                >
+                  {{ busyRequestId() === job.id ? 'Updating…' : 'Mark complete' }}
+                </button>
+              }
+            </div>
+          </article>
+        }
+      </div>
+    } @else {
+      <div class="card empty">
+        <span class="empty__emoji" aria-hidden="true">🧰</span>
+        <h3>No open jobs assigned</h3>
+        <p>New assignments from your administrator will appear here.</p>
+      </div>
+    }
+
+    @if (hasCompletedJobs()) {
+      <h2 style="margin-top: 30px">Recently completed</h2>
+      <div class="stack">
+        @for (job of jobs(); track job.id) {
+          @if (job.status === 'completed') {
+            <article class="card row row--between row--wrap" style="gap: 12px">
+              <div>
+                <span class="mono strong">{{ job.reference }}</span>
+                <span> · {{ issueLabels[job.issueCategory] }} · {{ job.customerName }}</span>
+              </div>
+              <span class="badge badge--completed">{{ statusLabels[job.status] }}</span>
+            </article>
+          }
+        }
+      </div>
+    }
+  </div>
+</section>

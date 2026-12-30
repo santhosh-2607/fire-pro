@@ -8,6 +8,7 @@ import {
 } from '../models/technician.model';
 import { ServiceRequestService } from './service-request.service';
 import { SupabaseDataService } from './supabase-data.service';
+import { TECHNICIANS } from '../data/mock-data';
 
 const STORAGE_KEY = 'flamefixpro.technicians.v1';
 
@@ -28,16 +29,30 @@ export class TechnicianService {
   private readonly data = inject(SupabaseDataService);
 
   private readonly _technicians = signal<Technician[]>(
-    loadFromStorage() ?? [],
+    loadFromStorage() ?? TECHNICIANS,
   );
 
   readonly technicians = this._technicians.asReadonly();
   readonly databaseError = signal('');
+  private loadGeneration = 0;
 
   constructor() {
-    this._technicians.set([]);
     this.persist();
     void this.loadFromDatabase();
+  }
+
+  async refreshFromDatabase(): Promise<void> {
+    this.loadGeneration += 1;
+    this._technicians.set([]);
+    this.persist();
+    this.databaseError.set('');
+    await this.loadFromDatabase();
+  }
+
+  getByEmail(email: string): TechnicianWithWorkload | undefined {
+    return this.withWorkload().find(
+      (technician) => technician.email.toLowerCase() === email.toLowerCase(),
+    );
   }
 
   /** Technicians enriched with live workload taken from the request board. */
@@ -129,16 +144,24 @@ export class TechnicianService {
   }
 
   private async loadFromDatabase(): Promise<void> {
+    const generation = ++this.loadGeneration;
+    const fallbackTechnicians = this._technicians().length ? this._technicians() : TECHNICIANS;
     try {
       const technicians = await this.data.loadTechnicians();
+      if (generation !== this.loadGeneration) return;
       if (technicians.length) {
         this._technicians.set(technicians);
         this.persist();
       } else {
-        await this.syncTechniciansToDatabase(this._technicians());
+        this._technicians.set(fallbackTechnicians);
+        this.persist();
+        await Promise.all(
+          fallbackTechnicians.map((technician) => this.data.saveTechnician(technician)),
+        );
       }
       this.databaseError.set('');
     } catch (error) {
+      if (generation !== this.loadGeneration) return;
       this.databaseError.set(
         error instanceof Error ? error.message : 'Could not synchronize technicians with Supabase.',
       );
@@ -156,14 +179,4 @@ export class TechnicianService {
     }
   }
 
-  private async syncTechniciansToDatabase(technicians: Technician[]): Promise<void> {
-    try {
-      await Promise.all(technicians.map((technician) => this.data.saveTechnician(technician)));
-      this.databaseError.set('');
-    } catch (error) {
-      this.databaseError.set(
-        error instanceof Error ? error.message : 'Could not synchronize technicians with Supabase.',
-      );
-    }
-  }
 }

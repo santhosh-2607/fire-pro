@@ -32,7 +32,7 @@ Requirements: Node.js 20.x (Angular 20 supports Node 20; Angular 21+ needs Node 
 - Safety tips, technician team section, FAQ accordion and an emergency CTA band.
 
 ### 2. Booking / request form (`/book`)
-Reactive form with full validation collecting:
+Customer sign-in is required. The reactive form has full validation and collects:
 customer name, phone, email, address, area, PIN code, **stove type**, brand,
 **issue category**, issue description, **preferred date + time slot**, and priority.
 
@@ -40,6 +40,7 @@ customer name, phone, email, address, area, PIN code, **stove type**, brand,
 - Live **indicative quote** card that recalculates as the issue/stove/priority change.
 - On submit: creates a ticket, shows a success panel with the generated ticket number
   (`GS-10xx`) and a "what happens next" timeline.
+- Customers can review their own booking status and visit details at `/my-requests`.
 
 ### 3. Service requests (`/requests`)
 - KPI strip: total, pending, in-progress, completed.
@@ -57,6 +58,7 @@ customer name, phone, email, address, area, PIN code, **stove type**, brand,
 - Internal notes, final-amount billing, call-customer and delete actions.
 
 ### 5. Technicians (`/technicians`)
+- Admin-only roster for workload, assignments and availability.
 - Team summary (available / on job / off duty, open jobs, ratings).
 - "Waiting for assignment" queue with inline technician selection.
 - Roster cards with skills, zones, live workload bar and current job list.
@@ -70,18 +72,30 @@ customer name, phone, email, address, area, PIN code, **stove type**, brand,
 - Team snapshot — all figures are `computed()` from the request store, so they
   update instantly when you create or move a ticket.
 
-Dashboard access uses Supabase email/password authentication and is limited in the app to the
-configured administrator email. Login credentials are managed by Supabase Auth; they are not
-stored in the application source. Before signing in:
+### 7. Technician dashboard (`/technician-dashboard`)
+- Technicians sign in separately and see only jobs assigned to their work email.
+- Assigned technicians can start and complete jobs; the database validates each transition.
+
+Admin routes use the configured administrator email. Customer and technician accounts use
+separate sign-in pages and cannot access admin request management or team views. Login credentials
+are managed by Supabase Auth; they are not stored in the application source. Before signing in:
 
 1. Use the project's **publishable** (or legacy `anon`) key in `SUPABASE_PUBLISHABLE_KEY` in
    `src/app/core/services/supabase-auth.config.ts`. Never use a service-role/secret key in browser code.
 2. Create/enable the administrator account in Supabase Authentication with email/password sign-in.
-3. Apply `supabase/migrations/20261229000000_add_service_database.sql` in the Supabase SQL Editor.
-   This creates `service_requests` and `technicians`, enables RLS, permits public booking inserts,
-   and restricts dashboard reads and changes to authenticated users.
-4. Restart the Angular app after applying the migration. Requests and technician changes are then
-   persisted to Supabase and mirrored to localStorage for fallback/offline resilience.
+   Keep its email aligned with `ADMIN_EMAIL` and the admin email in the role-access migration.
+3. Apply both SQL migrations in `supabase/migrations/` in filename order in the Supabase SQL Editor.
+   The second migration requires customer accounts for booking, scopes customer and technician
+   request reads, and restricts roster changes to the configured admin.
+4. Create technician email/password accounts in Supabase Auth. The email addresses must match
+   technician records in `src/app/core/data/mock-data.ts`. Sign in as admin and open the
+   Technicians page once to seed the technician roster before technicians sign in.
+5. Restart the Angular app after applying the migrations. Supabase is the source of truth;
+   the app loads only the records allowed for the signed-in role and reports failed writes.
+
+Customers can create an account at `/register` and sign in at `/login`; successful sign-in
+continues to booking. Technician sign-in is at `/technician-login`; administrator sign-in remains
+at `/admin-login`. Customers and technicians cannot access the operations dashboard.
 
 ---
 
@@ -108,16 +122,18 @@ src/app/
 └── features/
     ├── home/          Landing page
     ├── booking/       Booking form + live quote
-    ├── requests/      List + detail
-    ├── technicians/   Assignment view
+    ├── requests/      Admin list + detail
+    ├── technicians/   Admin assignment view
+    ├── customer-requests/ Customer booking tracker
+    ├── technician-dashboard/ Assigned job board
     └── dashboard/     KPIs and charts
 ```
 
 ### Data handling
-All state lives in **Angular signals** inside the services, so every view is reactive
-with no manual subscriptions. Data is seeded from `mock-data.ts` on first load and then
-mirrored to `localStorage`, which means edits survive a page reload. A **"Reset demo
-data"** button on the requests page restores the shipped dataset.
+All view state lives in **Angular signals** inside the services, so every view is reactive
+with no manual subscriptions. The technician roster is initialized from `mock-data.ts` when
+the database has no roster yet; Supabase stores bookings and operations changes. Local storage
+holds a working copy, while each protected view reloads its role-scoped data from Supabase.
 
 Swapping in a real backend means changing only `ServiceRequestService` and
 `TechnicianService` — the components depend on the service API, not on the mock data.

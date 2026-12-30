@@ -22,7 +22,7 @@ import { FriendlyDatePipe } from '../../shared/status-badge.pipe';
   styleUrl: './dashboard.page.scss',
 })
 export class DashboardPage {
-  private readonly requests = inject(ServiceRequestService);
+  protected readonly requests = inject(ServiceRequestService);
   protected readonly team = inject(TechnicianService);
 
   protected readonly stats = this.requests.stats;
@@ -34,6 +34,13 @@ export class DashboardPage {
   protected readonly stoveLabels = STOVE_TYPE_LABELS;
   protected readonly priorityLabels = PRIORITY_LABELS;
   protected readonly techStatusLabels = TECHNICIAN_STATUS_LABELS;
+
+  constructor() {
+    void Promise.all([
+      this.requests.refreshFromDatabase(),
+      this.team.refreshFromDatabase(),
+    ]);
+  }
 
   /** Tallest bar in the 7-day trend, used to scale the chart. */
   private readonly trendPeak = computed(() => {

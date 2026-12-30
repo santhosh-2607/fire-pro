@@ -1,6 +1,10 @@
 import { Routes } from '@angular/router';
 
-import { dashboardAuthGuard } from './core/services/dashboard-auth.guard';
+import {
+  customerAuthGuard,
+  dashboardAuthGuard,
+  technicianAuthGuard,
+} from './core/services/dashboard-auth.guard';
 
 /**
  * Every feature is lazy loaded so the first paint of the landing page stays
@@ -15,7 +19,17 @@ export const routes: Routes = [
   {
     path: 'book',
     title: 'Book a Service — FlameFix Pro',
+    canActivate: [customerAuthGuard],
     loadComponent: () => import('./features/booking/booking.page').then((m) => m.BookingPage),
+  },
+  {
+    path: 'my-requests',
+    title: 'My Service Requests — FlameFix Pro',
+    canActivate: [customerAuthGuard],
+    loadComponent: () =>
+      import('./features/customer-requests/customer-requests.page').then(
+        (m) => m.CustomerRequestsPage,
+      ),
   },
   {
     path: 'requests',
@@ -39,6 +53,23 @@ export const routes: Routes = [
       import('./features/technicians/technicians.page').then((m) => m.TechniciansPage),
   },
   {
+    path: 'technician-login',
+    title: 'Technician Sign In — FlameFix Pro',
+    loadComponent: () =>
+      import('./features/technician-login/technician-login.page').then(
+        (m) => m.TechnicianLoginPage,
+      ),
+  },
+  {
+    path: 'technician-dashboard',
+    title: 'Technician Dashboard — FlameFix Pro',
+    canActivate: [technicianAuthGuard],
+    loadComponent: () =>
+      import('./features/technician-dashboard/technician-dashboard.page').then(
+        (m) => m.TechnicianDashboardPage,
+      ),
+  },
+  {
     path: 'admin-login',
     title: 'Admin Sign In — FlameFix Pro',
     loadComponent: () =>
@@ -48,7 +79,7 @@ export const routes: Routes = [
     path: 'login',
     title: 'Sign In — FlameFix Pro',
     loadComponent: () =>
-      import('./features/admin-login/admin-login.page').then((m) => m.AdminLoginPage),
+      import('./features/user-login/user-login.page').then((m) => m.UserLoginPage),
   },
   {
     path: 'register',

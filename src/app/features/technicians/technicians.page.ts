@@ -23,7 +23,7 @@ import { ToastService } from '../../core/services/toast.service';
   styleUrl: './technicians.page.scss',
 })
 export class TechniciansPage {
-  private readonly requests = inject(ServiceRequestService);
+  protected readonly requests = inject(ServiceRequestService);
   private readonly toasts = inject(ToastService);
   protected readonly team = inject(TechnicianService);
 
@@ -94,4 +94,11 @@ export class TechniciansPage {
   }
 
   protected readonly allRequestFilters = SERVICE_STATUS_FILTERS;
+
+  constructor() {
+    void Promise.all([
+      this.requests.refreshFromDatabase(),
+      this.team.refreshFromDatabase(),
+    ]);
+  }
 }

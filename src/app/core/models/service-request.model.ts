@@ -52,6 +52,8 @@ export interface StatusEvent {
 
 export interface ServiceRequest {
   id: string;
+  /** Supabase auth user that owns this booking; null for legacy/demo requests. */
+  customerId?: string | null;
   /** Human friendly ticket number shown to the customer, e.g. GS-1042. */
   reference: string;
   customerName: string;

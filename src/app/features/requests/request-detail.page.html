@@ -1,6 +1,12 @@
 @if (request(); as req) {
   <section class="page">
     <div class="shell">
+      @if (requestsService.databaseError()) {
+        <div class="alert alert--danger" role="alert" style="margin-bottom: 18px">
+          <span class="alert__icon" aria-hidden="true">⚠️</span>
+          <span>Request data could not be synchronized: {{ requestsService.databaseError() }}</span>
+        </div>
+      }
       <a class="link-arrow" routerLink="/requests" style="display: inline-flex; margin-bottom: 16px">
         All requests
       </a>
@@ -60,6 +66,18 @@
               </li>
             }
           </ol>
+        } @else if (loading()) {
+          <section class="page">
+            <div class="shell" style="max-width: 620px">
+              <div class="card empty"><p>Loading service request…</p></div>
+            </div>
+          </section>
+        } @else if (loading()) {
+          <section class="page">
+            <div class="shell" style="max-width: 620px">
+              <div class="card empty"><p>Loading service request…</p></div>
+            </div>
+          </section>
         } @else {
           <div class="alert alert--danger" style="margin-top: 20px">
             <span class="alert__icon" aria-hidden="true">🚫</span>

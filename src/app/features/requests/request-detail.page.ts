@@ -24,7 +24,7 @@ import { FriendlyDatePipe } from '../../shared/status-badge.pipe';
   styleUrl: './request-detail.page.scss',
 })
 export class RequestDetailPage {
-  private readonly requestsService = inject(ServiceRequestService);
+  protected readonly requestsService = inject(ServiceRequestService);
   private readonly toasts = inject(ToastService);
   private readonly router = inject(Router);
   protected readonly technicians = inject(TechnicianService);
@@ -58,6 +58,14 @@ export class RequestDetailPage {
   });
 
   protected readonly noteSaved = signal(false);
+  protected readonly loading = signal(true);
+
+  constructor() {
+    void Promise.all([
+      this.requestsService.refreshFromDatabase(),
+      this.technicians.refreshFromDatabase(),
+    ]).finally(() => this.loading.set(false));
+  }
 
   protected stepState(index: number): 'done' | 'current' | 'todo' {
     const request = this.request();

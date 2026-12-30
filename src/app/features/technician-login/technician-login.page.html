@@ -1,0 +1,79 @@
+<section class="auth-page">
+  <div class="auth-card">
+    <aside class="auth-aside">
+      <a class="auth-brand" routerLink="/" aria-label="FlameFix Pro home">
+        <span class="auth-brand__mark" aria-hidden="true">🔥</span>
+        <span>FlameFix Pro</span>
+      </a>
+      <div class="auth-aside__copy">
+        <span class="eyebrow auth-eyebrow">Technician access</span>
+        <h2>Your assigned jobs, all in one place.</h2>
+        <p>Sign in with your registered technician account to see your service visits.</p>
+      </div>
+    </aside>
+
+    <main class="auth-main">
+      <div class="auth-main__top">
+        <span>Customer account?</span>
+        <a class="btn btn--outline btn--sm" routerLink="/login">Customer sign in</a>
+      </div>
+
+      <div class="auth-form-wrap">
+        <span class="eyebrow">Field team</span>
+        <h1>Technician sign in</h1>
+        <p class="auth-lead">Use your FlameFix Pro work email and password.</p>
+
+        @if (!auth.configured()) {
+          <div class="alert alert--warn" role="status">
+            <span class="alert__icon" aria-hidden="true">⚙️</span>
+            <span>Supabase is not configured. Contact your administrator.</span>
+          </div>
+        } @else {
+          @if (auth.authError()) {
+            <div class="alert alert--danger" role="alert">
+              <span class="alert__icon" aria-hidden="true">⚠️</span>
+              <span>{{ auth.authError() }}</span>
+            </div>
+          }
+
+          <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+            <div class="field">
+              <label class="field__label" for="technician-email">Work email</label>
+              <input
+                id="technician-email"
+                class="input"
+                type="email"
+                formControlName="email"
+                autocomplete="username"
+                required
+              />
+            </div>
+            <div class="field">
+              <div class="auth-label-row">
+                <label class="field__label" for="technician-password">Password</label>
+                <button class="text-button" type="button" (click)="showPassword.set(!showPassword())">
+                  {{ showPassword() ? 'Hide' : 'Show' }}
+                </button>
+              </div>
+              <input
+                id="technician-password"
+                class="input"
+                [type]="showPassword() ? 'text' : 'password'"
+                formControlName="password"
+                autocomplete="current-password"
+                required
+              />
+            </div>
+            <button class="btn btn--primary btn--block auth-submit" type="submit" [disabled]="busy()">
+              {{ busy() ? 'Signing in…' : 'Sign in' }}
+              @if (!busy()) {
+                <span aria-hidden="true">→</span>
+              }
+            </button>
+          </form>
+        }
+        <p class="auth-switch">Administrator? <a routerLink="/admin-login">Admin sign in</a></p>
+      </div>
+    </main>
+  </div>
+</section>
