@@ -1,7 +1,6 @@
 import { Routes } from '@angular/router';
 
 import {
-  customerAuthGuard,
   dashboardAuthGuard,
   technicianAuthGuard,
 } from './core/services/dashboard-auth.guard';
@@ -19,17 +18,7 @@ export const routes: Routes = [
   {
     path: 'book',
     title: 'Book a Service — FlameFix Pro',
-    canActivate: [customerAuthGuard],
     loadComponent: () => import('./features/booking/booking.page').then((m) => m.BookingPage),
-  },
-  {
-    path: 'my-requests',
-    title: 'My Service Requests — FlameFix Pro',
-    canActivate: [customerAuthGuard],
-    loadComponent: () =>
-      import('./features/customer-requests/customer-requests.page').then(
-        (m) => m.CustomerRequestsPage,
-      ),
   },
   {
     path: 'requests',
@@ -74,18 +63,6 @@ export const routes: Routes = [
     title: 'Admin Sign In — FlameFix Pro',
     loadComponent: () =>
       import('./features/admin-login/admin-login.page').then((m) => m.AdminLoginPage),
-  },
-  {
-    path: 'login',
-    title: 'Sign In — FlameFix Pro',
-    loadComponent: () =>
-      import('./features/user-login/user-login.page').then((m) => m.UserLoginPage),
-  },
-  {
-    path: 'register',
-    title: 'Create Account — FlameFix Pro',
-    loadComponent: () =>
-      import('./features/register/register.page').then((m) => m.RegisterPage),
   },
   {
     path: 'dashboard',

@@ -77,6 +77,7 @@ export class SupabaseDataService {
 
   async saveRequest(request: ServiceRequest): Promise<void> {
     if (!this.client) return;
+    await this.ready;
     const { error } = await this.client.from('service_requests').upsert(
       {
         id: request.id,
@@ -85,6 +86,19 @@ export class SupabaseDataService {
       },
       { onConflict: 'id' },
     );
+    if (error) throw error;
+  }
+
+  async insertRequest(request: ServiceRequest): Promise<void> {
+    if (!this.client) {
+      throw new Error('Supabase is not configured, so this booking cannot be saved.');
+    }
+    await this.ready;
+    const { error } = await this.client.from('service_requests').insert({
+      id: request.id,
+      data: request,
+      updated_at: new Date().toISOString(),
+    });
     if (error) throw error;
   }
 

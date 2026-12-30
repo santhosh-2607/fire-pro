@@ -32,7 +32,7 @@ Requirements: Node.js 20.x (Angular 20 supports Node 20; Angular 21+ needs Node 
 - Safety tips, technician team section, FAQ accordion and an emergency CTA band.
 
 ### 2. Booking / request form (`/book`)
-Customer sign-in is required. The reactive form has full validation and collects:
+Anyone can book without creating an account. The reactive form has full validation and collects:
 customer name, phone, email, address, area, PIN code, **stove type**, brand,
 **issue category**, issue description, **preferred date + time slot**, and priority.
 
@@ -40,7 +40,7 @@ customer name, phone, email, address, area, PIN code, **stove type**, brand,
 - Live **indicative quote** card that recalculates as the issue/stove/priority change.
 - On submit: creates a ticket, shows a success panel with the generated ticket number
   (`GS-10xx`) and a "what happens next" timeline.
-- Customers can review their own booking status and visit details at `/my-requests`.
+- The confirmation shows a ticket number to keep for service updates.
 
 ### 3. Service requests (`/requests`)
 - KPI strip: total, pending, in-progress, completed.
@@ -76,26 +76,26 @@ customer name, phone, email, address, area, PIN code, **stove type**, brand,
 - Technicians sign in separately and see only jobs assigned to their work email.
 - Assigned technicians can start and complete jobs; the database validates each transition.
 
-Admin routes use the configured administrator email. Customer and technician accounts use
-separate sign-in pages and cannot access admin request management or team views. Login credentials
-are managed by Supabase Auth; they are not stored in the application source. Before signing in:
+Admin routes use the configured administrator email. Technicians sign in separately and can only
+see assigned jobs; customers do not need an account to book. Staff credentials are managed by
+Supabase Auth and are not stored in the application source. Before signing in:
 
 1. Use the project's **publishable** (or legacy `anon`) key in `SUPABASE_PUBLISHABLE_KEY` in
    `src/app/core/services/supabase-auth.config.ts`. Never use a service-role/secret key in browser code.
 2. Create/enable the administrator account in Supabase Authentication with email/password sign-in.
    Keep its email aligned with `ADMIN_EMAIL` and the admin email in the role-access migration.
-3. Apply both SQL migrations in `supabase/migrations/` in filename order in the Supabase SQL Editor.
-   The second migration requires customer accounts for booking, scopes customer and technician
-   request reads, and restricts roster changes to the configured admin.
+3. Apply all SQL migrations in `supabase/migrations/` in filename order in the Supabase SQL Editor.
+   They enable role-scoped request access, restrict roster changes to the configured admin, and
+   allow guest bookings without exposing requests to anonymous visitors.
 4. Create technician email/password accounts in Supabase Auth. The email addresses must match
    technician records in `src/app/core/data/mock-data.ts`. Sign in as admin and open the
    Technicians page once to seed the technician roster before technicians sign in.
 5. Restart the Angular app after applying the migrations. Supabase is the source of truth;
    the app loads only the records allowed for the signed-in role and reports failed writes.
 
-Customers can create an account at `/register` and sign in at `/login`; successful sign-in
-continues to booking. Technician sign-in is at `/technician-login`; administrator sign-in remains
-at `/admin-login`. Customers and technicians cannot access the operations dashboard.
+Technician sign-in is at `/technician-login`; administrator sign-in remains at `/admin-login`.
+Customers book at `/book` without signing in. Request data remains accessible only to the
+administrator and the technician assigned to that request.
 
 ---
 
@@ -124,7 +124,6 @@ src/app/
     ├── booking/       Booking form + live quote
     ├── requests/      Admin list + detail
     ├── technicians/   Admin assignment view
-    ├── customer-requests/ Customer booking tracker
     ├── technician-dashboard/ Assigned job board
     └── dashboard/     KPIs and charts
 ```

@@ -23,12 +23,11 @@ interface SupabaseSession {
 type AccessResult = 'allowed' | 'unauthenticated' | 'forbidden' | 'unconfigured' | 'error';
 
 const SESSION_KEY = 'flamefix.admin.session';
-const CUSTOMER_SESSION_KEY = 'flamefix.customer.session';
 const TECHNICIAN_SESSION_KEY = 'flamefix.technician.session';
-type UserRole = 'admin' | 'customer' | 'technician';
+const LEGACY_CUSTOMER_SESSION_KEY = 'flamefix.customer.session';
+type UserRole = 'admin' | 'technician';
 const SESSION_KEYS: Record<UserRole, string> = {
   admin: SESSION_KEY,
-  customer: CUSTOMER_SESSION_KEY,
   technician: TECHNICIAN_SESSION_KEY,
 };
 
@@ -60,29 +59,22 @@ function errorMessage(body: unknown, fallback: string): string {
 export class SupabaseAuthService {
   private readonly data = inject(SupabaseDataService);
   private readonly currentUser = signal<SupabaseUser | null>(null);
-  private readonly customerUser = signal<SupabaseUser | null>(null);
   private readonly technicianUser = signal<SupabaseUser | null>(null);
   readonly isAdmin = computed(
     () => this.currentUser()?.email.toLowerCase() === ADMIN_EMAIL.toLowerCase(),
   );
-  readonly isUserSignedIn = computed(() => this.customerUser() !== null);
-  readonly customerId = computed(() => this.customerUser()?.id ?? '');
   readonly isTechnician = computed(() => this.technicianUser() !== null);
   readonly technicianEmail = computed(() => this.technicianUser()?.email ?? '');
   readonly configured = isSupabaseConfigured;
   readonly authError = signal('');
 
   constructor() {
-    this.customerUser.set(this.readCustomerSession()?.user ?? null);
+    sessionStorage.removeItem(LEGACY_CUSTOMER_SESSION_KEY);
     this.technicianUser.set(this.readTechnicianSession()?.user ?? null);
   }
 
   async checkAccess(): Promise<AccessResult> {
     return this.checkRoleAccess('admin');
-  }
-
-  async checkCustomerAccess(): Promise<AccessResult> {
-    return this.checkRoleAccess('customer');
   }
 
   async checkTechnicianAccess(): Promise<AccessResult> {
@@ -135,10 +127,6 @@ export class SupabaseAuthService {
     await this.signInWithRole(email, password, 'admin');
   }
 
-  async signInUser(email: string, password: string): Promise<void> {
-    await this.signInWithRole(email, password, 'customer');
-  }
-
   async signInTechnician(email: string, password: string): Promise<void> {
     await this.signInWithRole(email, password, 'technician');
   }
@@ -182,10 +170,9 @@ export class SupabaseAuthService {
     if (normalizedEmail === ADMIN_EMAIL.toLowerCase()) return false;
 
     const technicians = await this.data.loadTechnicians();
-    const technicianAccount = technicians.some(
+    return technicians.some(
       (technician) => technician.email.toLowerCase() === normalizedEmail,
     );
-    return role === 'technician' ? technicianAccount : !technicianAccount;
   }
 
   private roleError(role: UserRole): string {
@@ -194,14 +181,11 @@ export class SupabaseAuthService {
         return 'This account is not authorized to access the admin dashboard.';
       case 'technician':
         return 'This account is not registered as a FlameFix Pro technician.';
-      case 'customer':
-        return 'Use the sign-in page assigned to this account.';
     }
   }
 
   private setRoleUser(role: UserRole, user: SupabaseUser | null): void {
     if (role === 'admin') this.currentUser.set(user);
-    if (role === 'customer') this.customerUser.set(user);
     if (role === 'technician') this.technicianUser.set(user);
   }
 
@@ -212,7 +196,6 @@ export class SupabaseAuthService {
 
   private clearAllRoleSessions(): void {
     this.clearRoleSession('admin');
-    this.clearRoleSession('customer');
     this.clearRoleSession('technician');
   }
 
@@ -247,42 +230,13 @@ export class SupabaseAuthService {
     };
   }
 
-  async signUp(
-    email: string,
-    password: string,
-    fullName: string,
-    phone: string,
-  ): Promise<void> {
-    this.authError.set('');
-    if (!isSupabaseConfigured()) {
-      throw new Error('Supabase is not configured. Add the project publishable key first.');
-    }
-
-    const response = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
-      method: 'POST',
-      headers: this.headers(),
-      body: JSON.stringify({
-        email: email.trim(),
-        password,
-        data: {
-          full_name: fullName.trim(),
-          phone: phone.trim(),
-        },
-      }),
-    });
-    const body: unknown = await response.json();
-    if (!response.ok) {
-      throw new Error(errorMessage(body, 'Could not create your account.'));
-    }
-  }
-
   async signOut(): Promise<void> {
     const session = this.readSession();
-    const customerSession = this.readCustomerSession();
     const technicianSession = this.readTechnicianSession();
     this.clearAllRoleSessions();
+    sessionStorage.removeItem(LEGACY_CUSTOMER_SESSION_KEY);
     await this.data.clearAdminSession();
-    const activeSession = session ?? customerSession ?? technicianSession;
+    const activeSession = session ?? technicianSession;
     if (!activeSession || !isSupabaseConfigured()) return;
 
     const response = await fetch(`${SUPABASE_URL}/auth/v1/logout`, {
@@ -347,10 +301,6 @@ export class SupabaseAuthService {
 
   private readSession(): SupabaseSession | null {
     return this.readStoredSession(SESSION_KEY);
-  }
-
-  private readCustomerSession(): SupabaseSession | null {
-    return this.readStoredSession(CUSTOMER_SESSION_KEY);
   }
 
   private readTechnicianSession(): SupabaseSession | null {

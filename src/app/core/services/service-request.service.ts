@@ -101,7 +101,10 @@ export class ServiceRequestService {
     return computed(() => (id ? this.getById(id) : undefined));
   }
 
-  async create(payload: NewServiceRequest, customerId: string): Promise<ServiceRequest> {
+  async create(
+    payload: NewServiceRequest,
+    customerId: string | null = null,
+  ): Promise<ServiceRequest> {
     const now = new Date().toISOString();
     const request: ServiceRequest = {
       ...payload,
@@ -126,7 +129,7 @@ export class ServiceRequestService {
     this._requests.update((list) => [request, ...list]);
     this.persist();
     try {
-      await this.data.saveRequest(request);
+      await this.data.insertRequest(request);
       this.databaseError.set('');
     } catch (error) {
       this._requests.update((list) => list.filter((item) => item.id !== request.id));

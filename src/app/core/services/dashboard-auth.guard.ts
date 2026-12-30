@@ -20,23 +20,6 @@ export const dashboardAuthGuard: CanActivateFn = async () => {
   });
 };
 
-export const customerAuthGuard: CanActivateFn = async (_route, state) => {
-  const auth = inject(SupabaseAuthService);
-  const router = inject(Router);
-  const result = await auth.checkCustomerAccess();
-
-  if (result === 'allowed') return true;
-  if (result === 'forbidden') {
-    auth.authError.set('Sign in with a customer account to book and track services.');
-  } else if (result === 'unconfigured') {
-    auth.authError.set('Supabase is not configured. Add the project publishable key first.');
-  }
-
-  return router.createUrlTree(['/login'], {
-    queryParams: { returnUrl: state.url },
-  });
-};
-
 export const technicianAuthGuard: CanActivateFn = async () => {
   const auth = inject(SupabaseAuthService);
   const router = inject(Router);

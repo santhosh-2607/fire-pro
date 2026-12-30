@@ -45,9 +45,7 @@ export class App {
     if (this.auth.isTechnician()) {
       return [home, { label: 'My jobs', path: '/technician-dashboard' }];
     }
-    return this.auth.isUserSignedIn()
-      ? [home, { label: 'Book a Service', path: '/book' }, { label: 'My requests', path: '/my-requests' }]
-      : [home];
+    return [home, { label: 'Book a Service', path: '/book' }];
   });
 
   constructor() {

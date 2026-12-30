@@ -7,7 +7,6 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 
 import {
   ISSUE_LABELS,
@@ -25,7 +24,6 @@ import {
 } from '../../core/models/service-request.model';
 import { estimateQuote, formatInr, quoteBreakdown } from '../../core/data/pricing';
 import { ServiceRequestService } from '../../core/services/service-request.service';
-import { SupabaseAuthService } from '../../core/services/supabase-auth.service';
 import { ToastService } from '../../core/services/toast.service';
 
 /** Rejects phone numbers that do not carry 10–15 digits. */
@@ -49,14 +47,13 @@ function futureDateValidator(control: AbstractControl): ValidationErrors | null 
 
 @Component({
   selector: 'app-booking',
-  imports: [DecimalPipe, ReactiveFormsModule, RouterLink],
+  imports: [DecimalPipe, ReactiveFormsModule],
   templateUrl: './booking.page.html',
   styleUrl: './booking.page.scss',
 })
 export class BookingPage {
   private readonly fb = inject(FormBuilder);
   private readonly requests = inject(ServiceRequestService);
-  private readonly auth = inject(SupabaseAuthService);
   private readonly toasts = inject(ToastService);
 
   protected readonly stoveTypes = Object.entries(STOVE_TYPE_LABELS) as [StoveType, string][];
@@ -210,7 +207,7 @@ export class BookingPage {
     };
 
     try {
-      const created = await this.requests.create(payload, this.auth.customerId());
+      const created = await this.requests.create(payload);
       this.submitted.set(created);
       this.toasts.success(
         `Booking ${created.reference} received`,
@@ -218,9 +215,13 @@ export class BookingPage {
       );
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Please try again or contact our service team.';
       this.toasts.error(
         'Booking could not be saved',
-        error instanceof Error ? error.message : 'Please try again.',
+        /row-level security|permission denied|42501/i.test(message)
+          ? `${message} Apply the guest-booking Supabase migration and try again.`
+          : message,
       );
     } finally {
       this.submitting.set(false);

@@ -40,11 +40,7 @@
       @if (!auth.isAdmin() && !auth.isTechnician()) {
         <a class="btn btn--primary header-cta" routerLink="/book">Book a Service</a>
       }
-      @if (!auth.isAdmin() && !auth.isUserSignedIn()) {
-        <a class="btn btn--outline" routerLink="/login">Sign in</a>
-        <a class="btn btn--outline" routerLink="/register">Create account</a>
-      }
-      @if (auth.isAdmin() || auth.isUserSignedIn() || auth.isTechnician()) {
+      @if (auth.isAdmin() || auth.isTechnician()) {
         <button class="btn btn--outline" type="button" (click)="signOut()">Sign out</button>
       }
       @if (!auth.isAdmin()) {
@@ -90,16 +86,6 @@
           <li><a routerLink="/book">Commercial ranges</a></li>
         </ul>
       </div>
-
-      @if (auth.isUserSignedIn()) {
-        <div>
-          <h4>My account</h4>
-          <ul class="footer-list">
-            <li><a routerLink="/book">Book a service</a></li>
-            <li><a routerLink="/my-requests">My service requests</a></li>
-          </ul>
-        </div>
-      }
 
       @if (auth.isAdmin()) {
         <div>

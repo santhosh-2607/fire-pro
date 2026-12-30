@@ -17,18 +17,20 @@
         </div>
 
         <div class="row row--wrap" style="justify-content: center; margin-top: 22px; gap: 10px">
-          <a class="btn btn--primary" routerLink="/my-requests">Track this request →</a>
           <button class="btn btn--outline" type="button" (click)="bookAnother()">
             Book another service
           </button>
         </div>
+        <p class="tiny muted" style="margin-top: 14px">
+          Keep your ticket number {{ ticket.reference }} for service updates.
+        </p>
       </div>
 
       <div class="card">
         <div class="card__head">
           <div>
             <h3 class="card__title">What happens next</h3>
-            <p class="card__sub">You can follow every step from the request page.</p>
+            <p class="card__sub">Keep your ticket number handy when you speak with our team.</p>
           </div>
           <span class="badge badge--pending badge--dot">Pending</span>
         </div>
@@ -358,8 +360,8 @@
           </div>
 
           <p class="tiny muted" style="margin: 14px 0 0">
-            Your booking is saved to your account so you can follow its status. No technician is
-            dispatched until our team confirms your request.
+            You will receive a ticket number after booking. No technician is dispatched until our
+            team confirms your request.
           </p>
         </form>
 
