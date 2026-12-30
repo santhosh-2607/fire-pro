@@ -86,10 +86,10 @@ Supabase Auth and are not stored in the application source. Before signing in:
    Keep its email aligned with `ADMIN_EMAIL` and the admin email in the role-access migration.
 3. Apply all SQL migrations in `supabase/migrations/` in filename order in the Supabase SQL Editor.
    They enable role-scoped request access, restrict roster changes to the configured admin, and
-   allow guest bookings without exposing requests to anonymous visitors.
-4. Create technician email/password accounts in Supabase Auth. The email addresses must match
-   technician records in `src/app/core/data/mock-data.ts`. Sign in as admin and open the
-   Technicians page once to seed the technician roster before technicians sign in.
+   allow guest bookings without exposing requests to anonymous visitors. The final migration
+   clears the existing technician roster and returns assigned open requests to the unassigned queue.
+4. Add each technician from the admin Technicians page. Create a matching email/password
+   account in Supabase Auth separately; the app does not create Auth users from the browser.
 5. Restart the Angular app after applying the migrations. Supabase is the source of truth;
    the app loads only the records allowed for the signed-in role and reports failed writes.
 
@@ -111,7 +111,7 @@ src/app/
 │   │   ├── service-request.model.ts    ServiceRequest, status enums, labels, transitions
 │   │   └── technician.model.ts         Technician + workload types
 │   ├── data/
-│   │   ├── mock-data.ts                5 technicians + 15 seeded requests
+│   │   ├── mock-data.ts                Seeded request examples
 │   │   └── pricing.ts                  Single source of truth for quotes
 │   └── services/
 │       ├── service-request.service.ts  CRUD, status flow, assignment, dashboard stats
@@ -130,9 +130,9 @@ src/app/
 
 ### Data handling
 All view state lives in **Angular signals** inside the services, so every view is reactive
-with no manual subscriptions. The technician roster is initialized from `mock-data.ts` when
-the database has no roster yet; Supabase stores bookings and operations changes. Local storage
-holds a working copy, while each protected view reloads its role-scoped data from Supabase.
+with no manual subscriptions. The administrator creates the technician roster; Supabase stores
+bookings and operations changes. Local storage holds a working copy, while each protected view
+reloads its role-scoped data from Supabase.
 
 Swapping in a real backend means changing only `ServiceRequestService` and
 `TechnicianService` — the components depend on the service API, not on the mock data.

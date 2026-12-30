@@ -8,7 +8,6 @@ import {
 } from '../models/technician.model';
 import { ServiceRequestService } from './service-request.service';
 import { SupabaseDataService } from './supabase-data.service';
-import { TECHNICIANS } from '../data/mock-data';
 
 const STORAGE_KEY = 'flamefixpro.technicians.v1';
 
@@ -29,7 +28,7 @@ export class TechnicianService {
   private readonly data = inject(SupabaseDataService);
 
   private readonly _technicians = signal<Technician[]>(
-    loadFromStorage() ?? TECHNICIANS,
+    loadFromStorage() ?? [],
   );
 
   readonly technicians = this._technicians.asReadonly();
@@ -53,6 +52,28 @@ export class TechnicianService {
     return this.withWorkload().find(
       (technician) => technician.email.toLowerCase() === email.toLowerCase(),
     );
+  }
+
+  async add(technician: Technician): Promise<void> {
+    if (
+      this._technicians().some(
+        (existing) => existing.email.toLowerCase() === technician.email.toLowerCase(),
+      )
+    ) {
+      throw new Error('A technician with this email already exists.');
+    }
+
+    try {
+      await this.data.insertTechnician(technician);
+      this._technicians.update((list) => [technician, ...list]);
+      this.persist();
+      this.databaseError.set('');
+    } catch (error) {
+      this.databaseError.set(
+        error instanceof Error ? error.message : 'Could not add technician to Supabase.',
+      );
+      throw error;
+    }
   }
 
   /** Technicians enriched with live workload taken from the request board. */
@@ -145,20 +166,11 @@ export class TechnicianService {
 
   private async loadFromDatabase(): Promise<void> {
     const generation = ++this.loadGeneration;
-    const fallbackTechnicians = this._technicians().length ? this._technicians() : TECHNICIANS;
     try {
       const technicians = await this.data.loadTechnicians();
       if (generation !== this.loadGeneration) return;
-      if (technicians.length) {
-        this._technicians.set(technicians);
-        this.persist();
-      } else {
-        this._technicians.set(fallbackTechnicians);
-        this.persist();
-        await Promise.all(
-          fallbackTechnicians.map((technician) => this.data.saveTechnician(technician)),
-        );
-      }
+      this._technicians.set(technicians);
+      this.persist();
       this.databaseError.set('');
     } catch (error) {
       if (generation !== this.loadGeneration) return;

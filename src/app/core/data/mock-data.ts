@@ -7,7 +7,6 @@ import {
   StoveType,
   TimeSlot,
 } from '../models/service-request.model';
-import { Technician } from '../models/technician.model';
 
 const DAY = 86_400_000;
 
@@ -46,84 +45,6 @@ function historyFor(
     by: handles[i] ?? 'Admin',
   }));
 }
-
-export const TECHNICIANS: Technician[] = [
-  {
-    id: 'tech-01',
-    name: 'Ravi Kumar',
-    phone: '+91 98450 11223',
-    email: 'ravi.kumar@flamefixpro.in',
-    skills: ['Gas Leak Detection', 'Burner Servicing', 'Regulator Fitting'],
-    zones: ['Indiranagar', 'Domlur', 'CV Raman Nagar'],
-    status: 'on_job',
-    rating: 4.9,
-    jobsCompleted: 486,
-    yearsExperience: 11,
-    initials: 'RK',
-    tint: '#ff6a00',
-    joinedAt: '2015-04-12',
-  },
-  {
-    id: 'tech-02',
-    name: 'Suresh Babu',
-    phone: '+91 98801 44556',
-    email: 'suresh.babu@flamefixpro.in',
-    skills: ['Built-in Hobs', 'Auto-Ignition Repair', 'Deep Cleaning'],
-    zones: ['Koramangala', 'HSR Layout', 'BTM Layout'],
-    status: 'available',
-    rating: 4.8,
-    jobsCompleted: 372,
-    yearsExperience: 8,
-    initials: 'SB',
-    tint: '#0ea5a4',
-    joinedAt: '2017-08-01',
-  },
-  {
-    id: 'tech-03',
-    name: 'Imran Sheikh',
-    phone: '+91 97400 77889',
-    email: 'imran.sheikh@flamefixpro.in',
-    skills: ['Commercial Ranges', 'Pipe & Valve Work', 'Installation'],
-    zones: ['Whitefield', 'Marathahalli', 'Brookefield'],
-    status: 'on_job',
-    rating: 4.7,
-    jobsCompleted: 298,
-    yearsExperience: 9,
-    initials: 'IS',
-    tint: '#7c3aed',
-    joinedAt: '2016-01-20',
-  },
-  {
-    id: 'tech-04',
-    name: 'Anand Rao',
-    phone: '+91 99640 22334',
-    email: 'anand.rao@flamefixpro.in',
-    skills: ['Home Installations', 'Gas Tube Replacement', 'Safety Audit'],
-    zones: ['Jayanagar', 'JP Nagar', 'Bannerghatta Road'],
-    status: 'available',
-    rating: 4.6,
-    jobsCompleted: 214,
-    yearsExperience: 6,
-    initials: 'AR',
-    tint: '#2563eb',
-    joinedAt: '2019-06-15',
-  },
-  {
-    id: 'tech-05',
-    name: 'Prakash Mehta',
-    phone: '+91 90350 66778',
-    email: 'prakash.mehta@flamefixpro.in',
-    skills: ['Induction Hybrids', 'Electrical Safety', 'Warranty Repairs'],
-    zones: ['Yelahanka', 'Hebbal', 'RT Nagar'],
-    status: 'off_duty',
-    rating: 4.5,
-    jobsCompleted: 168,
-    yearsExperience: 5,
-    initials: 'PM',
-    tint: '#f59e0b',
-    joinedAt: '2020-11-03',
-  },
-];
 
 interface Seed {
   reference: string;

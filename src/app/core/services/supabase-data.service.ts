@@ -155,6 +155,19 @@ export class SupabaseDataService {
     if (error) throw error;
   }
 
+  async insertTechnician(technician: Technician): Promise<void> {
+    if (!this.client) {
+      throw new Error('Supabase is not configured, so this technician cannot be saved.');
+    }
+    await this.ready;
+    const { error } = await this.client.from('technicians').insert({
+      id: technician.id,
+      data: technician,
+      updated_at: new Date().toISOString(),
+    });
+    if (error) throw error;
+  }
+
   async clearTechnicians(): Promise<void> {
     if (!this.client) return;
     await this.ready;

@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
 import {
@@ -7,6 +8,7 @@ import {
   STATUS_LABELS,
 } from '../../core/models/service-request.model';
 import {
+  Technician,
   TECHNICIAN_STATUS_LABELS,
   TECHNICIAN_STATUS_ORDER,
   TechnicianStatus,
@@ -18,11 +20,12 @@ import { ToastService } from '../../core/services/toast.service';
 
 @Component({
   selector: 'app-technicians',
-  imports: [RouterLink],
+  imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './technicians.page.html',
   styleUrl: './technicians.page.scss',
 })
 export class TechniciansPage {
+  private readonly formBuilder = inject(FormBuilder);
   protected readonly requests = inject(ServiceRequestService);
   private readonly toasts = inject(ToastService);
   protected readonly team = inject(TechnicianService);
@@ -35,6 +38,15 @@ export class TechniciansPage {
   protected readonly summary = this.team.teamSummary;
 
   protected readonly statusFilter = signal<'all' | TechnicianStatus>('all');
+  protected readonly addingTechnician = signal(false);
+  protected readonly technicianForm = this.formBuilder.nonNullable.group({
+    name: ['', [Validators.required, Validators.minLength(2)]],
+    phone: ['', [Validators.required, Validators.pattern(/^[0-9+() -]{7,18}$/)]],
+    email: ['', [Validators.required, Validators.email]],
+    skills: ['', Validators.required],
+    zones: ['', Validators.required],
+    yearsExperience: [0, [Validators.required, Validators.min(0), Validators.max(60)]],
+  });
 
   protected readonly visible = computed(() => {
     const filter = this.statusFilter();
@@ -91,6 +103,73 @@ export class TechniciansPage {
 
   protected priorityLabel(priority: string): string {
     return priority.charAt(0).toUpperCase() + priority.slice(1);
+  }
+
+  protected async addTechnician(): Promise<void> {
+    if (this.technicianForm.invalid || this.addingTechnician()) {
+      this.technicianForm.markAllAsTouched();
+      return;
+    }
+
+    const values = this.technicianForm.getRawValue();
+    const skills = this.splitList(values.skills);
+    const zones = this.splitList(values.zones);
+    if (!skills.length || !zones.length) {
+      this.toasts.warning('Add technician skills and zones', 'Enter at least one value in each field.');
+      return;
+    }
+
+    const name = values.name.trim();
+    const technician: Technician = {
+      id: `tech-${crypto.randomUUID()}`,
+      name,
+      phone: values.phone.trim(),
+      email: values.email.trim().toLowerCase(),
+      skills,
+      zones,
+      status: 'available',
+      rating: 0,
+      jobsCompleted: 0,
+      yearsExperience: values.yearsExperience,
+      initials: name
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((part) => part.charAt(0))
+        .join('')
+        .toUpperCase(),
+      tint: ['#ff6a00', '#0ea5a4', '#7c3aed', '#2563eb', '#f59e0b'][
+        this.team.technicians().length % 5
+      ],
+      joinedAt: new Date().toISOString().slice(0, 10),
+    };
+
+    this.addingTechnician.set(true);
+    try {
+      await this.team.add(technician);
+      this.technicianForm.reset({
+        name: '',
+        phone: '',
+        email: '',
+        skills: '',
+        zones: '',
+        yearsExperience: 0,
+      });
+      this.toasts.success(
+        `${technician.name} added to the roster`,
+        'Create a Supabase Auth account with this email to enable technician sign-in.',
+      );
+    } catch (error) {
+      this.toasts.error(
+        'Could not add technician',
+        error instanceof Error ? error.message : 'Please try again.',
+      );
+    } finally {
+      this.addingTechnician.set(false);
+    }
+  }
+
+  private splitList(value: string): string[] {
+    return [...new Set(value.split(',').map((item) => item.trim()).filter(Boolean))];
   }
 
   protected readonly allRequestFilters = SERVICE_STATUS_FILTERS;
